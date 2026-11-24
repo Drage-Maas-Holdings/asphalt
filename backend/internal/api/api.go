@@ -26,6 +26,7 @@ type claimJSON struct {
 	ID               string        `json:"id"`
 	Reference        string        `json:"reference"`
 	Status           string        `json:"status"`
+	Missing          []string      `json:"missing"`
 	OccurredAt       time.Time     `json:"occurred_at"`
 	Location         string        `json:"location"`
 	IncidentType     string        `json:"incident_type"`
@@ -75,6 +76,10 @@ type vehicleRequest struct {
 
 type dashcamRequest struct {
 	Description string `json:"description"`
+}
+
+type statusRequest struct {
+	Status string `json:"status"`
 }
 
 // accidentRequest is the accident part of a claim, as the API takes it.
@@ -279,6 +284,23 @@ func New(s store.Store, files evidence.Files, log *slog.Logger) http.Handler {
 		}
 		writeJSON(w, http.StatusCreated, toJSON(claim))
 	})
+	mux.HandleFunc("POST /v1/claims/{id}/status", func(w http.ResponseWriter, r *http.Request) {
+		var req statusRequest
+		if !decode(w, r, &req) {
+			return
+		}
+		to, err := parseStatus(req.Status)
+		if err != nil {
+			writeProblem(w, http.StatusUnprocessableEntity, "Unprocessable Content", err.Error())
+			return
+		}
+		claim, err := s.MoveClaim(r.Context(), r.PathValue("id"), to)
+		if err != nil {
+			claimFailed(w, log, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, toJSON(claim))
+	})
 	mux.HandleFunc("GET /v1/claims/{id}/photos/{photo}", func(w http.ResponseWriter, r *http.Request) {
 		claimID, photoID := r.PathValue("id"), r.PathValue("photo")
 		// The store check keeps a photo of another claim a 404, and names its type.
@@ -320,10 +342,15 @@ func New(s store.Store, files evidence.Files, log *slog.Logger) http.Handler {
 
 // toJSON turns a claim into the shape DESIGN.md describes. The lists are always arrays.
 func toJSON(claim store.Claim) claimJSON {
+	missing := store.Missing(claim)
+	if missing == nil {
+		missing = []string{}
+	}
 	out := claimJSON{
 		ID:               claim.ID,
 		Reference:        claim.Reference,
 		Status:           string(claim.Status),
+		Missing:          missing,
 		OccurredAt:       claim.Accident.OccurredAt,
 		Location:         claim.Accident.Location,
 		IncidentType:     string(claim.Accident.IncidentType),
@@ -353,13 +380,34 @@ func toJSON(claim store.Claim) claimJSON {
 	return out
 }
 
-// claimFailed maps an unknown claim to 404 and logs every other store failure.
-func claimFailed(w http.ResponseWriter, log *slog.Logger, err error) {
-	if errors.Is(err, store.ErrNotFound) {
-		writeProblem(w, http.StatusNotFound, "Not Found", "no claim with that id")
-		return
+// parseStatus checks the status against the four a claim has.
+func parseStatus(raw string) (store.Status, error) {
+	for _, known := range []store.Status{
+		store.StatusDraft, store.StatusReady, store.StatusSubmitted, store.StatusClosed,
+	} {
+		if store.Status(raw) == known {
+			return known, nil
+		}
 	}
-	storeFailed(w, log, err)
+	return "", errors.New("the status must be draft, ready, submitted or closed")
+}
+
+// claimFailed maps an unknown claim to 404, a refused edit or status change to 409 with the
+// reason, and logs every other store failure.
+func claimFailed(w http.ResponseWriter, log *slog.Logger, err error) {
+	var notReady *store.ErrNotReady
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeProblem(w, http.StatusNotFound, "Not Found", "no claim with that id")
+	case errors.Is(err, store.ErrNotDraft):
+		writeProblem(w, http.StatusConflict, "Conflict", err.Error())
+	case errors.Is(err, store.ErrBadTransition):
+		writeProblem(w, http.StatusConflict, "Conflict", err.Error())
+	case errors.As(err, &notReady):
+		writeProblem(w, http.StatusConflict, "Conflict", err.Error())
+	default:
+		storeFailed(w, log, err)
+	}
 }
 
 // decode reads one JSON object with no unknown fields. It writes the problem and returns

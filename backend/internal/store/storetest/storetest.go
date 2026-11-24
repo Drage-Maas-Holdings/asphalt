@@ -6,7 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
 
@@ -29,6 +31,53 @@ func accident(t *testing.T) store.Accident {
 		t.Fatal(err)
 	}
 	return a
+}
+
+// complete creates a claim with every detail readiness needs and returns its id.
+func complete(t *testing.T, ctx context.Context, s store.Store) string {
+	t.Helper()
+	created, err := s.CreateClaim(ctx, accident(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vehicle, err := store.NewVehicle("CA 123-456", "Toyota Corolla")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddVehicle(ctx, created.ID, vehicle); err != nil {
+		t.Fatal(err)
+	}
+	driver, err := store.NewPerson(store.RoleDriver, "Sam Dlamini", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddPerson(ctx, created.ID, driver); err != nil {
+		t.Fatal(err)
+	}
+	photo := store.Photo{
+		ID:          "0123456789abcdef0123456789abcdef",
+		ContentType: "image/png",
+		AddedAt:     time.Date(2026, 11, 20, 8, 15, 0, 0, time.UTC),
+	}
+	if _, err := s.AddPhoto(ctx, created.ID, photo); err != nil {
+		t.Fatal(err)
+	}
+	report := store.ReportDetails{InsurerName: "Example Insure", PolicyNumber: "POL-0042"}
+	if _, err := s.UpdateClaim(ctx, created.ID, created.Accident, report); err != nil {
+		t.Fatal(err)
+	}
+	return created.ID
+}
+
+// moveTo walks a complete claim along the listed changes until it is at status.
+func moveTo(t *testing.T, ctx context.Context, s store.Store, id string, status store.Status) {
+	t.Helper()
+	order := []store.Status{store.StatusDraft, store.StatusReady, store.StatusSubmitted, store.StatusClosed}
+	for _, next := range order[1 : slices.Index(order, status)+1] {
+		if _, err := s.MoveClaim(ctx, id, next); err != nil {
+			t.Fatalf("moving to %s: %v", status, err)
+		}
+	}
 }
 
 // Run runs every contract test against stores made by fresh.
@@ -254,6 +303,128 @@ func Run(t *testing.T, fresh func(t *testing.T) store.Store) {
 			if _, err := check.call(); !errors.Is(err, store.ErrNotFound) {
 				t.Errorf("%s gave %v, want ErrNotFound", check.name, err)
 			}
+		}
+	})
+
+	t.Run("ready is refused while details are missing", func(t *testing.T) {
+		s := fresh(t)
+		created, err := s.CreateClaim(ctx, accident(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = s.MoveClaim(ctx, created.ID, store.StatusReady)
+		var notReady *store.ErrNotReady
+		if !errors.As(err, &notReady) {
+			t.Fatalf("moving an incomplete claim to ready gave %v, want ErrNotReady", err)
+		}
+		if !slices.Contains(notReady.Missing, "a vehicle") {
+			t.Fatalf("missing %q, want it to name a vehicle", notReady.Missing)
+		}
+		got, err := s.Claim(ctx, created.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Status != store.StatusDraft {
+			t.Fatalf("status %q after a refused move, want draft", got.Status)
+		}
+	})
+
+	t.Run("only the listed status changes are allowed", func(t *testing.T) {
+		cases := []struct {
+			name    string
+			from    store.Status
+			to      store.Status
+			allowed bool
+		}{
+			{"draft to ready", store.StatusDraft, store.StatusReady, true},
+			{"ready to draft", store.StatusReady, store.StatusDraft, true},
+			{"ready to submitted", store.StatusReady, store.StatusSubmitted, true},
+			{"submitted to closed", store.StatusSubmitted, store.StatusClosed, true},
+			{"draft to submitted", store.StatusDraft, store.StatusSubmitted, false},
+			{"submitted to draft", store.StatusSubmitted, store.StatusDraft, false},
+			{"closed to ready", store.StatusClosed, store.StatusReady, false},
+		}
+		for _, c := range cases {
+			t.Run(c.name, func(t *testing.T) {
+				s := fresh(t)
+				id := complete(t, ctx, s)
+				moveTo(t, ctx, s, id, c.from)
+				got, err := s.MoveClaim(ctx, id, c.to)
+				if c.allowed {
+					if err != nil {
+						t.Fatalf("%s to %s: %v", c.from, c.to, err)
+					}
+					if got.Status != c.to {
+						t.Fatalf("%s to %s gave status %q", c.from, c.to, got.Status)
+					}
+					return
+				}
+				if !errors.Is(err, store.ErrBadTransition) {
+					t.Fatalf("%s to %s gave %v, want ErrBadTransition", c.from, c.to, err)
+				}
+				after, err := s.Claim(ctx, id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if after.Status != c.from {
+					t.Fatalf("a refused change left the claim %q, want %q", after.Status, c.from)
+				}
+			})
+		}
+	})
+
+	t.Run("a claim outside draft refuses edits", func(t *testing.T) {
+		s := fresh(t)
+		id := complete(t, ctx, s)
+		if _, err := s.MoveClaim(ctx, id, store.StatusReady); err != nil {
+			t.Fatal(err)
+		}
+		before, err := s.Claim(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		vehicle, err := store.NewVehicle("CJ 987-654", "VW Polo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		person, err := store.NewPerson(store.RolePassenger, "Alex Botha", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ref, err := store.NewDashcamRef("SD card in the glovebox")
+		if err != nil {
+			t.Fatal(err)
+		}
+		extra := store.Photo{
+			ID:          "fedcba9876543210fedcba9876543210",
+			ContentType: "image/jpeg",
+			AddedAt:     time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC),
+		}
+		edits := []struct {
+			name string
+			call func() (store.Claim, error)
+		}{
+			{"update", func() (store.Claim, error) {
+				return s.UpdateClaim(ctx, id, accident(t), store.ReportDetails{
+					InsurerName: "Other Insure", PolicyNumber: "POL-9999",
+				})
+			}},
+			{"add a vehicle", func() (store.Claim, error) { return s.AddVehicle(ctx, id, vehicle) }},
+			{"add a person", func() (store.Claim, error) { return s.AddPerson(ctx, id, person) }},
+			{"add a dashcam reference", func() (store.Claim, error) { return s.AddDashcamRef(ctx, id, ref) }},
+			{"add a photograph", func() (store.Claim, error) { return s.AddPhoto(ctx, id, extra) }},
+		}
+		for _, edit := range edits {
+			if _, err := edit.call(); !errors.Is(err, store.ErrNotDraft) {
+				t.Errorf("%s gave %v, want ErrNotDraft", edit.name, err)
+			}
+		}
+		after, err := s.Claim(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(after, before) {
+			t.Fatalf("a refused edit changed the claim:\ngot  %+v\nwant %+v", after, before)
 		}
 	})
 

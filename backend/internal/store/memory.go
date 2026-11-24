@@ -55,6 +55,9 @@ func (m *Memory) UpdateClaim(_ context.Context, id string, accident Accident, re
 	if !ok {
 		return Claim{}, ErrNotFound
 	}
+	if claim.Status != StatusDraft {
+		return Claim{}, ErrNotDraft
+	}
 	claim.Accident, claim.Report, claim.UpdatedAt = accident, report, m.now()
 	m.claims[id] = claim
 	return copyClaim(claim), nil
@@ -67,6 +70,9 @@ func (m *Memory) AddVehicle(_ context.Context, id string, vehicle Vehicle) (Clai
 	claim, ok := m.claims[id]
 	if !ok {
 		return Claim{}, ErrNotFound
+	}
+	if claim.Status != StatusDraft {
+		return Claim{}, ErrNotDraft
 	}
 	claim.Vehicles = append(claim.Vehicles, vehicle)
 	claim.UpdatedAt = m.now()
@@ -82,6 +88,9 @@ func (m *Memory) AddPerson(_ context.Context, id string, person Person) (Claim, 
 	if !ok {
 		return Claim{}, ErrNotFound
 	}
+	if claim.Status != StatusDraft {
+		return Claim{}, ErrNotDraft
+	}
 	claim.People = append(claim.People, person)
 	claim.UpdatedAt = m.now()
 	m.claims[id] = claim
@@ -96,6 +105,9 @@ func (m *Memory) AddDashcamRef(_ context.Context, id string, ref DashcamRef) (Cl
 	if !ok {
 		return Claim{}, ErrNotFound
 	}
+	if claim.Status != StatusDraft {
+		return Claim{}, ErrNotDraft
+	}
 	claim.DashcamRefs = append(claim.DashcamRefs, ref)
 	claim.UpdatedAt = m.now()
 	m.claims[id] = claim
@@ -109,6 +121,9 @@ func (m *Memory) AddPhoto(_ context.Context, id string, photo Photo) (Claim, err
 	claim, ok := m.claims[id]
 	if !ok {
 		return Claim{}, ErrNotFound
+	}
+	if claim.Status != StatusDraft {
+		return Claim{}, ErrNotDraft
 	}
 	if len(claim.Photos) >= MaxPhotos {
 		return Claim{}, ErrTooManyPhotos
@@ -133,6 +148,27 @@ func (m *Memory) Photo(_ context.Context, id, photoID string) (Photo, error) {
 		}
 	}
 	return Photo{}, ErrNotFound
+}
+
+// MoveClaim moves a claim to another status and returns it.
+func (m *Memory) MoveClaim(_ context.Context, id string, to Status) (Claim, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	claim, ok := m.claims[id]
+	if !ok {
+		return Claim{}, ErrNotFound
+	}
+	if !canMove(claim.Status, to) {
+		return Claim{}, badTransition(claim.Status, to)
+	}
+	if to == StatusReady {
+		if missing := Missing(claim); len(missing) > 0 {
+			return Claim{}, &ErrNotReady{Missing: missing}
+		}
+	}
+	claim.Status, claim.UpdatedAt = to, m.now()
+	m.claims[id] = claim
+	return copyClaim(claim), nil
 }
 
 // Ping always succeeds.

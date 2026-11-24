@@ -142,9 +142,21 @@ func (s *SQLite) CreateClaim(ctx context.Context, accident Accident) (Claim, err
 
 // Claim returns the claim with that id.
 func (s *SQLite) Claim(ctx context.Context, id string) (Claim, error) {
+	return s.claim(ctx, s.read, id)
+}
+
+// queryer is both a pool and a write transaction, so a claim reads the same way inside a
+// transaction as it does outside one.
+type queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// claim reads one claim through q.
+func (s *SQLite) claim(ctx context.Context, q queryer, id string) (Claim, error) {
 	var claim Claim
 	var status, incident, occurred, created, updated string
-	err := s.read.QueryRowContext(ctx,
+	err := q.QueryRowContext(ctx,
 		`SELECT id, reference, status, occurred_at, location, incident_type, description,
 		        police_case_number, insurer_name, policy_number, created_at, updated_at
 		 FROM claims WHERE id = ?`, id,
@@ -173,23 +185,23 @@ func (s *SQLite) Claim(ctx context.Context, id string) (Claim, error) {
 			return Claim{}, fmt.Errorf("claim %s: %s: %w", id, field.name, err)
 		}
 	}
-	if claim.Vehicles, err = s.vehicles(ctx, id); err != nil {
+	if claim.Vehicles, err = vehicles(ctx, q, id); err != nil {
 		return Claim{}, err
 	}
-	if claim.People, err = s.people(ctx, id); err != nil {
+	if claim.People, err = people(ctx, q, id); err != nil {
 		return Claim{}, err
 	}
-	if claim.DashcamRefs, err = s.dashcamRefs(ctx, id); err != nil {
+	if claim.DashcamRefs, err = dashcamRefs(ctx, q, id); err != nil {
 		return Claim{}, err
 	}
-	if claim.Photos, err = s.photos(ctx, id); err != nil {
+	if claim.Photos, err = photos(ctx, q, id); err != nil {
 		return Claim{}, err
 	}
 	return claim, nil
 }
 
-func (s *SQLite) vehicles(ctx context.Context, claimID string) ([]Vehicle, error) {
-	rows, err := s.read.QueryContext(ctx,
+func vehicles(ctx context.Context, q queryer, claimID string) ([]Vehicle, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT registration, make_model FROM vehicles WHERE claim_id = ? ORDER BY position`, claimID)
 	if err != nil {
 		return nil, err
@@ -206,8 +218,8 @@ func (s *SQLite) vehicles(ctx context.Context, claimID string) ([]Vehicle, error
 	return out, rows.Err()
 }
 
-func (s *SQLite) people(ctx context.Context, claimID string) ([]Person, error) {
-	rows, err := s.read.QueryContext(ctx,
+func people(ctx context.Context, q queryer, claimID string) ([]Person, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT role, name, phone FROM people WHERE claim_id = ? ORDER BY position`, claimID)
 	if err != nil {
 		return nil, err
@@ -226,8 +238,8 @@ func (s *SQLite) people(ctx context.Context, claimID string) ([]Person, error) {
 	return out, rows.Err()
 }
 
-func (s *SQLite) dashcamRefs(ctx context.Context, claimID string) ([]DashcamRef, error) {
-	rows, err := s.read.QueryContext(ctx,
+func dashcamRefs(ctx context.Context, q queryer, claimID string) ([]DashcamRef, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT description FROM dashcam_refs WHERE claim_id = ? ORDER BY position`, claimID)
 	if err != nil {
 		return nil, err
@@ -244,8 +256,8 @@ func (s *SQLite) dashcamRefs(ctx context.Context, claimID string) ([]DashcamRef,
 	return out, rows.Err()
 }
 
-func (s *SQLite) photos(ctx context.Context, claimID string) ([]Photo, error) {
-	rows, err := s.read.QueryContext(ctx,
+func photos(ctx context.Context, q queryer, claimID string) ([]Photo, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT id, content_type, added_at FROM photos WHERE claim_id = ? ORDER BY position`, claimID)
 	if err != nil {
 		return nil, err
@@ -269,6 +281,9 @@ func (s *SQLite) photos(ctx context.Context, claimID string) ([]Photo, error) {
 // UpdateClaim replaces the accident and report details of a claim.
 func (s *SQLite) UpdateClaim(ctx context.Context, id string, accident Accident, report ReportDetails) (Claim, error) {
 	err := inTx(ctx, s.write, func(tx *sql.Tx) error {
+		if err := draftInTx(ctx, tx, id); err != nil {
+			return err
+		}
 		result, err := tx.ExecContext(ctx,
 			`UPDATE claims SET occurred_at = ?, location = ?, incident_type = ?, description = ?,
 			                  police_case_number = ?, insurer_name = ?, policy_number = ?, updated_at = ?
@@ -330,12 +345,7 @@ func (s *SQLite) AddDashcamRef(ctx context.Context, id string, ref DashcamRef) (
 // transaction, so two uploads cannot slip past the limit together.
 func (s *SQLite) AddPhoto(ctx context.Context, id string, photo Photo) (Claim, error) {
 	err := inTx(ctx, s.write, func(tx *sql.Tx) error {
-		var exists int
-		err := tx.QueryRowContext(ctx, `SELECT 1 FROM claims WHERE id = ?`, id).Scan(&exists)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
+		if err := draftInTx(ctx, tx, id); err != nil {
 			return err
 		}
 		var count int
@@ -353,7 +363,7 @@ func (s *SQLite) AddPhoto(ctx context.Context, id string, photo Photo) (Claim, e
 		).Scan(&position); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx,
+		_, err := tx.ExecContext(ctx,
 			`INSERT INTO photos (id, claim_id, position, content_type, added_at) VALUES (?, ?, ?, ?, ?)`,
 			photo.ID, id, position, photo.ContentType, formatTime(photo.AddedAt))
 		return err
@@ -383,16 +393,55 @@ func (s *SQLite) Photo(ctx context.Context, id, photoID string) (Photo, error) {
 	return photo, nil
 }
 
+// MoveClaim moves a claim to another status. The read, the readiness check and the write
+// are one write transaction, so two callers cannot pass the check together.
+func (s *SQLite) MoveClaim(ctx context.Context, id string, to Status) (Claim, error) {
+	err := inTx(ctx, s.write, func(tx *sql.Tx) error {
+		claim, err := s.claim(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if !canMove(claim.Status, to) {
+			return badTransition(claim.Status, to)
+		}
+		if to == StatusReady {
+			if missing := Missing(claim); len(missing) > 0 {
+				return &ErrNotReady{Missing: missing}
+			}
+		}
+		_, err = tx.ExecContext(ctx,
+			`UPDATE claims SET status = ?, updated_at = ? WHERE id = ?`,
+			string(to), formatTime(s.now()), id)
+		return err
+	})
+	if err != nil {
+		return Claim{}, err
+	}
+	return s.Claim(ctx, id)
+}
+
+// draftInTx reports whether the claim is a draft, or ErrNotFound for an unknown claim and
+// ErrNotDraft for one that has left draft.
+func draftInTx(ctx context.Context, tx *sql.Tx, id string) error {
+	var status string
+	err := tx.QueryRowContext(ctx, `SELECT status FROM claims WHERE id = ?`, id).Scan(&status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if Status(status) != StatusDraft {
+		return ErrNotDraft
+	}
+	return nil
+}
+
 // addChild appends one row to a claim's child table at the next position, in one write
 // transaction.
 func (s *SQLite) addChild(ctx context.Context, table, claimID, insert string, values ...any) error {
 	return inTx(ctx, s.write, func(tx *sql.Tx) error {
-		var exists int
-		err := tx.QueryRowContext(ctx, `SELECT 1 FROM claims WHERE id = ?`, claimID).Scan(&exists)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
+		if err := draftInTx(ctx, tx, claimID); err != nil {
 			return err
 		}
 		var position int
@@ -403,7 +452,7 @@ func (s *SQLite) addChild(ctx context.Context, table, claimID, insert string, va
 			return err
 		}
 		args := append([]any{claimID, position}, values...)
-		_, err = tx.ExecContext(ctx, insert, args...)
+		_, err := tx.ExecContext(ctx, insert, args...)
 		return err
 	})
 }

@@ -254,6 +254,10 @@ type Store interface {
 	AddPhoto(ctx context.Context, id string, photo Photo) (Claim, error)
 	// Photo returns one photograph of a claim, or ErrNotFound.
 	Photo(ctx context.Context, id, photoID string) (Photo, error)
+	// MoveClaim moves a claim to another status and returns the whole claim, or
+	// ErrBadTransition for a change DESIGN.md does not list, or ErrNotReady when the move
+	// is to Ready and details are missing.
+	MoveClaim(ctx context.Context, id string, to Status) (Claim, error)
 	// Ping reports whether the store can serve requests. /healthz calls it.
 	Ping(ctx context.Context) error
 }

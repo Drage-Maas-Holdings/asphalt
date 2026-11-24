@@ -310,6 +310,113 @@ func TestPhotosAreServedOnlyUnderTheirClaim(t *testing.T) {
 	}
 }
 
+// completeClaim creates a claim through the API and fills in every detail readiness needs.
+func completeClaim(t *testing.T, h http.Handler) string {
+	t.Helper()
+	id := createClaim(t, h)
+	steps := []struct{ method, path, body string }{
+		{"POST", "/v1/claims/" + id + "/vehicles", `{"registration": "CA 123-456", "make_model": "Toyota Corolla"}`},
+		{"POST", "/v1/claims/" + id + "/people", `{"role": "driver", "name": "Sam Dlamini"}`},
+		{"PUT", "/v1/claims/" + id, `{"occurred_at": "2026-11-20T08:15:00+02:00",
+			"location": "N1 Bellville off-ramp", "incident_type": "collision",
+			"insurer_name": "Example Insure", "policy_number": "POL-0042"}`},
+	}
+	for _, step := range steps {
+		if rec := call(t, h, step.method, step.path, step.body); rec.Code != http.StatusOK && rec.Code != http.StatusCreated {
+			t.Fatalf("%s %s: status %d, body %s", step.method, step.path, rec.Code, rec.Body)
+		}
+	}
+	if rec := callBytes(t, h, "POST", "/v1/claims/"+id+"/photos", onePixelPNG); rec.Code != http.StatusCreated {
+		t.Fatalf("photo: status %d, body %s", rec.Code, rec.Body)
+	}
+	return id
+}
+
+func TestReadyNamesWhatIsMissing(t *testing.T) {
+	h := newServer()
+	id := createClaim(t, h)
+	rec := call(t, h, "GET", "/v1/claims/"+id, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("read: status %d, body %s", rec.Code, rec.Body)
+	}
+	var claim struct {
+		Missing []string `json:"missing"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &claim); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"a vehicle", "a driver", "an accident photograph", "the insurer's name", "the policy number",
+	}
+	if !reflect.DeepEqual(claim.Missing, want) {
+		t.Fatalf("missing %q, want %q", claim.Missing, want)
+	}
+
+	rec = call(t, h, "POST", "/v1/claims/"+id+"/status", `{"status": "ready"}`)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("ready: status %d, want 409, body %s", rec.Code, rec.Body)
+	}
+	if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+		t.Fatalf("content type %q, want application/problem+json", got)
+	}
+	var p struct {
+		Status int    `json:"status"`
+		Detail string `json:"detail"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil || p.Status != http.StatusConflict {
+		t.Fatalf("body %s", rec.Body)
+	}
+	if !strings.Contains(p.Detail, "a vehicle") {
+		t.Fatalf("detail %q, want it to name a vehicle", p.Detail)
+	}
+}
+
+func TestEditsOutsideDraftAreConflicts(t *testing.T) {
+	h := newServer()
+	id := completeClaim(t, h)
+	rec := call(t, h, "POST", "/v1/claims/"+id+"/status", `{"status": "ready"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("ready: status %d, body %s", rec.Code, rec.Body)
+	}
+	edits := []struct {
+		name, method, path, body string
+		bytes                    []byte
+	}{
+		{"an update", "PUT", "/v1/claims/" + id, `{"occurred_at": "2026-11-20T08:15:00+02:00",
+			"location": "N1 Bellville off-ramp", "incident_type": "collision",
+			"insurer_name": "Other Insure", "policy_number": "POL-9999"}`, nil},
+		{"a vehicle", "POST", "/v1/claims/" + id + "/vehicles",
+			`{"registration": "CJ 987-654", "make_model": "VW Polo"}`, nil},
+		{"a photograph", "POST", "/v1/claims/" + id + "/photos", "", onePixelPNG},
+	}
+	for _, edit := range edits {
+		t.Run(edit.name, func(t *testing.T) {
+			var rec *httptest.ResponseRecorder
+			if edit.bytes != nil {
+				rec = callBytes(t, h, edit.method, edit.path, edit.bytes)
+			} else {
+				rec = call(t, h, edit.method, edit.path, edit.body)
+			}
+			if rec.Code != http.StatusConflict {
+				t.Fatalf("status %d, want 409, body %s", rec.Code, rec.Body)
+			}
+			if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+				t.Fatalf("content type %q, want application/problem+json", got)
+			}
+			var p struct {
+				Status int `json:"status"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil || p.Status != http.StatusConflict {
+				t.Fatalf("body %s", rec.Body)
+			}
+		})
+	}
+	rec = call(t, h, "POST", "/v1/claims/"+id+"/status", `{"status": "archived"}`)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("an unknown status: status %d, want 422, body %s", rec.Code, rec.Body)
+	}
+}
+
 func TestACreatedClaimReadsBack(t *testing.T) {
 	h := newServer()
 	rec := call(t, h, "POST", "/v1/claims", claimBody)
