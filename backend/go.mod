@@ -1,3 +1,3 @@
-module github.com/Drage-Maas-Holdings/asphalt/backend
+module asphalt/backend
 
 go 1.27.4
