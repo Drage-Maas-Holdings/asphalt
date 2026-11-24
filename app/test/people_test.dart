@@ -13,6 +13,7 @@ import './step/the_api_received_no_person_request.dart';
 import './step/the_role_question_on_a_phonesized_screen_and_the_keyboard_open.dart';
 import './step/back_and_next_are_inside_the_visible_area.dart';
 import './step/the_screen_has_no_list.dart';
+import './step/i_see_the_photograph_question.dart';
 
 void main() {
   group('''People''', () {
@@ -40,6 +41,19 @@ void main() {
       await theRoleQuestionOnAPhonesizedScreenAndTheKeyboardOpen(tester);
       await backAndNextAreInsideTheVisibleArea(tester);
       await theScreenHasNoList(tester);
+    });
+    testWidgets('''No after the last person leads to the photographs''', (
+      tester,
+    ) async {
+      await theRoleQuestion(tester);
+      await iChooseAnswerAndTapOnThePhone(
+        tester,
+        'Driver',
+        'Sam Dlamini',
+        'Skip',
+      );
+      await iTap(tester, 'No, continue');
+      await iSeeThePhotographQuestion(tester);
     });
   });
 }

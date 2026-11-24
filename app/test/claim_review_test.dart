@@ -65,5 +65,9 @@ void main() {
       await thePhoneShared(tester, 'asphalt-AS-7K3QXM.pdf');
       await iDontSee(tester, 'Back');
     });
+    testWidgets('''A draft opens at the first missing item''', (tester) async {
+      await aDraftClaimMissing(tester, "the insurer's name");
+      await iSeeText(tester, 'Who is your insurer?');
+    });
   });
 }

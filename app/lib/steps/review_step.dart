@@ -16,12 +16,17 @@ class ReviewStep extends StatefulWidget {
     required this.device,
     required this.claim,
     required this.onClaim,
+    this.onBack,
   });
 
   final ApiClient api;
   final Device device;
   final Claim claim;
   final ValueChanged<Claim> onClaim;
+
+  /// The journey gives a draft claim a Back to its policy question. The old flow draws its
+  /// own bar, so it passes none.
+  final VoidCallback? onBack;
 
   @override
   State<ReviewStep> createState() => _ReviewStepState();
@@ -79,7 +84,7 @@ class _ReviewStepState extends State<ReviewStep> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final pack = ClaimPack.of(widget.claim);
-    return ListView(
+    final summary = ListView(
       padding: const EdgeInsets.all(20),
       children: [
         Card(
@@ -150,6 +155,26 @@ class _ReviewStepState extends State<ReviewStep> {
                 ],
               ],
             ),
+          ),
+        ),
+      ],
+    );
+    final onBack = widget.onBack;
+    if (onBack == null) return summary;
+    return Column(
+      children: [
+        Expanded(child: summary),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onBack,
+                  child: const Text('Back'),
+                ),
+              ),
+            ],
           ),
         ),
       ],

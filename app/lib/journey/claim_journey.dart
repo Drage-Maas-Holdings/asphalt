@@ -38,25 +38,43 @@ class _ClaimJourneyState extends State<ClaimJourney> {
   String? _role;
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _witness = TextEditingController();
+  final _dashcam = TextEditingController();
+  late final TextEditingController _policeCaseNumber;
+  late final TextEditingController _insurer;
+  late final TextEditingController _policy;
   Claim? _claim;
   bool _saving = false;
+  bool _addingPhoto = false;
 
   @override
   void initState() {
     super.initState();
     final claim = widget.claim;
     _claim = claim;
-    _screen = claim != null && claim.status != 'draft'
+    _screen = claim == null
+        ? Screen.when
+        : claim.status != 'draft'
         ? Screen.review
-        : Screen.when;
+        : resumeScreen(claim);
     _occurredAt = claim?.occurredAt ?? DateTime.now();
     _location = TextEditingController(text: claim?.location ?? '');
     _incidentType = claim?.incidentType;
+    _policeCaseNumber = TextEditingController(
+      text: claim?.policeCaseNumber ?? '',
+    );
+    _insurer = TextEditingController(text: claim?.insurerName ?? '');
+    _policy = TextEditingController(text: claim?.policyNumber ?? '');
     _location.addListener(_answersChanged);
     _registration.addListener(_answersChanged);
     _makeModel.addListener(_answersChanged);
     _name.addListener(_answersChanged);
     _phone.addListener(_answersChanged);
+    _witness.addListener(_answersChanged);
+    _dashcam.addListener(_answersChanged);
+    _policeCaseNumber.addListener(_answersChanged);
+    _insurer.addListener(_answersChanged);
+    _policy.addListener(_answersChanged);
   }
 
   @override
@@ -66,6 +84,11 @@ class _ClaimJourneyState extends State<ClaimJourney> {
     _makeModel.dispose();
     _name.dispose();
     _phone.dispose();
+    _witness.dispose();
+    _dashcam.dispose();
+    _policeCaseNumber.dispose();
+    _insurer.dispose();
+    _policy.dispose();
     super.dispose();
   }
 
@@ -82,13 +105,21 @@ class _ClaimJourneyState extends State<ClaimJourney> {
   };
 
   /// Next reads Skip while the answer is empty, except on the accident questions and the
-  /// make and model, which cannot be skipped.
+  /// make and model, which cannot be skipped. The photograph question has no answer to type,
+  /// so it always reads Skip.
   String get _nextLabel => switch (_screen) {
     Screen.vehicleRegistration =>
       _registration.text.trim().isEmpty ? 'Skip' : 'Next',
     Screen.personRole => _role == null ? 'Skip' : 'Next',
     Screen.personName => _name.text.trim().isEmpty ? 'Skip' : 'Next',
     Screen.personPhone => _phone.text.trim().isEmpty ? 'Skip' : 'Next',
+    Screen.photos => 'Skip',
+    Screen.witnesses => _witness.text.trim().isEmpty ? 'Skip' : 'Next',
+    Screen.dashcam => _dashcam.text.trim().isEmpty ? 'Skip' : 'Next',
+    Screen.policeCaseNumber =>
+      _policeCaseNumber.text.trim().isEmpty ? 'Skip' : 'Next',
+    Screen.insurer => _insurer.text.trim().isEmpty ? 'Skip' : 'Next',
+    Screen.policyNumber => _policy.text.trim().isEmpty ? 'Skip' : 'Next',
     _ => 'Next',
   };
 
@@ -128,6 +159,24 @@ class _ClaimJourneyState extends State<ClaimJourney> {
         }
       case Screen.personPhone:
         await _savePerson();
+      case Screen.witnesses:
+        if (_witness.text.trim().isEmpty) {
+          _resetWitness();
+          _go(Screen.moreWitnesses);
+        } else {
+          await _saveWitness();
+        }
+      case Screen.dashcam:
+        if (_dashcam.text.trim().isEmpty) {
+          _resetDashcam();
+          _go(Screen.moreDashcam);
+        } else {
+          await _saveDashcam();
+        }
+      // The report details are one write: the police case number, the insurer and the
+      // policy number are saved together on leaving the policy question, empty or not.
+      case Screen.policyNumber:
+        await _saveReport();
       default:
         _go(_screen.next);
     }
@@ -143,6 +192,10 @@ class _ClaimJourneyState extends State<ClaimJourney> {
     _name.clear();
     _phone.clear();
   }
+
+  void _resetWitness() => _witness.clear();
+
+  void _resetDashcam() => _dashcam.clear();
 
   void _go(Screen? screen) {
     if (screen == null) return;
@@ -221,10 +274,114 @@ class _ClaimJourneyState extends State<ClaimJourney> {
     }
   }
 
+  /// Picks a photograph and saves it at once, then asks whether there are more.
+  Future<void> _addPhoto() async {
+    if (_addingPhoto) return;
+    final photo = await widget.device.pickPhoto();
+    final claim = _claim;
+    if (photo == null || !mounted || claim == null) return;
+    setState(() => _addingPhoto = true);
+    try {
+      final updated = await widget.api.addPhoto(
+        claim.id,
+        photo.bytes,
+        photo.contentType,
+      );
+      if (!mounted) return;
+      setState(() {
+        _claim = updated;
+        _screen = Screen.morePhotos;
+      });
+    } on ApiException catch (error) {
+      if (mounted) _show(error);
+    } finally {
+      if (mounted) setState(() => _addingPhoto = false);
+    }
+  }
+
+  /// Saves the witness named on the question, then asks whether there is anyone else.
+  Future<void> _saveWitness() async {
+    final claim = _claim;
+    if (claim == null) return;
+    setState(() => _saving = true);
+    try {
+      final updated = await widget.api.addPerson(
+        claim.id,
+        role: 'witness',
+        name: _witness.text.trim(),
+      );
+      if (!mounted) return;
+      _resetWitness();
+      setState(() {
+        _claim = updated;
+        _screen = Screen.moreWitnesses;
+      });
+    } on ApiException catch (error) {
+      if (mounted) _show(error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Saves where the dashcam footage is kept, then asks whether there is another.
+  Future<void> _saveDashcam() async {
+    final claim = _claim;
+    if (claim == null) return;
+    setState(() => _saving = true);
+    try {
+      final updated = await widget.api.addDashcamRef(
+        claim.id,
+        description: _dashcam.text.trim(),
+      );
+      if (!mounted) return;
+      _resetDashcam();
+      setState(() {
+        _claim = updated;
+        _screen = Screen.moreDashcam;
+      });
+    } on ApiException catch (error) {
+      if (mounted) _show(error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Saves the three report answers in one write on leaving the policy question, keeping the
+  /// accident details the claim was created with. An empty answer is saved as empty, so the
+  /// review lists what the API still calls missing.
+  Future<void> _saveReport() async {
+    final claim = _claim;
+    if (claim == null) return;
+    setState(() => _saving = true);
+    try {
+      final updated = await widget.api.updateClaim(
+        claim.id,
+        occurredAt: claim.occurredAt,
+        location: claim.location,
+        incidentType: claim.incidentType,
+        description: claim.description,
+        policeCaseNumber: _policeCaseNumber.text.trim(),
+        insurerName: _insurer.text.trim(),
+        policyNumber: _policy.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _claim = updated;
+        _screen = Screen.review;
+      });
+    } on ApiException catch (error) {
+      if (mounted) _show(error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   void _show(ApiException error) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(error.status == 0 ? error.title : error.toString()),
+        content: Text(
+          error.status == 0 ? error.title : error.detail ?? error.toString(),
+        ),
       ),
     );
   }
@@ -287,6 +444,11 @@ class _ClaimJourneyState extends State<ClaimJourney> {
                       device: widget.device,
                       claim: claim,
                       onClaim: _claimChanged,
+                      // A draft walks back to its policy question; a finished claim has no
+                      // walk through the screens to return to.
+                      onBack: claim.status == 'draft'
+                          ? () => _go(Screen.policyNumber)
+                          : null,
                     )
                   : _question(),
             ),
@@ -308,6 +470,15 @@ class _ClaimJourneyState extends State<ClaimJourney> {
       Screen.personName => 'What is their name?',
       Screen.personPhone => 'What is their phone number?',
       Screen.morePeople => 'Anyone else?',
+      Screen.photos => 'Add a photograph of the accident',
+      Screen.morePhotos => 'Any more photographs?',
+      Screen.witnesses => "What is the witness's name?",
+      Screen.moreWitnesses => 'Anyone else?',
+      Screen.dashcam => 'Where is the dashcam footage kept?',
+      Screen.moreDashcam => 'Anyone else?',
+      Screen.policeCaseNumber => 'What is the police case number?',
+      Screen.insurer => 'Who is your insurer?',
+      Screen.policyNumber => 'What is the policy number?',
       _ => '',
     };
     final body = switch (_screen) {
@@ -346,10 +517,46 @@ class _ClaimJourneyState extends State<ClaimJourney> {
         label: 'Phone number (optional)',
         keyboardType: TextInputType.phone,
       ),
+      Screen.photos => FilledButton(
+        onPressed: _addingPhoto ? null : _addPhoto,
+        child: const Text('Add photograph'),
+      ),
+      Screen.witnesses => TextQuestion(
+        fieldKey: const Key('witness-name-field'),
+        controller: _witness,
+        label: 'Witness name',
+      ),
+      Screen.dashcam => TextQuestion(
+        fieldKey: const Key('dashcam-field'),
+        controller: _dashcam,
+        label: 'Where is the footage kept?',
+      ),
+      Screen.policeCaseNumber => TextQuestion(
+        fieldKey: const Key('police-case-field'),
+        controller: _policeCaseNumber,
+        label: 'Police case number (optional)',
+      ),
+      Screen.insurer => TextQuestion(
+        fieldKey: const Key('insurer-field'),
+        controller: _insurer,
+        label: 'Insurer',
+      ),
+      Screen.policyNumber => TextQuestion(
+        fieldKey: const Key('policy-field'),
+        controller: _policy,
+        label: 'Policy number',
+      ),
       _ => const SizedBox.shrink(),
     };
     // The "Anyone else?" screens put Yes and No in place of Back and Next.
-    final loop = _screen == Screen.moreVehicles || _screen == Screen.morePeople;
+    final loop = switch (_screen) {
+      Screen.moreVehicles ||
+      Screen.morePeople ||
+      Screen.morePhotos ||
+      Screen.moreWitnesses ||
+      Screen.moreDashcam => true,
+      _ => false,
+    };
     return _QuestionFrame(
       title: title,
       onBack: loop
@@ -367,12 +574,23 @@ class _ClaimJourneyState extends State<ClaimJourney> {
 
   /// Yes on an "Anyone else?" screen clears the last item and asks its first question again.
   void _addAnother() {
-    if (_screen == Screen.moreVehicles) {
-      _resetVehicle();
-      _go(Screen.vehicleRegistration);
-    } else {
-      _resetPerson();
-      _go(Screen.personRole);
+    switch (_screen) {
+      case Screen.moreVehicles:
+        _resetVehicle();
+        _go(Screen.vehicleRegistration);
+      case Screen.morePeople:
+        _resetPerson();
+        _go(Screen.personRole);
+      case Screen.morePhotos:
+        _go(Screen.photos);
+      case Screen.moreWitnesses:
+        _resetWitness();
+        _go(Screen.witnesses);
+      case Screen.moreDashcam:
+        _resetDashcam();
+        _go(Screen.dashcam);
+      default:
+        break;
     }
   }
 }

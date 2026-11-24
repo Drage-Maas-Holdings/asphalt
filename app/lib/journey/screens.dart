@@ -1,8 +1,9 @@
+import '../claim.dart';
+
 /// The sections the progress bar counts. A loop, such as "Anyone else?", does not add one.
 enum Section { accident, vehicle, people, evidence, report }
 
-/// Every screen the journey can show. The evidence and report screens exist from the start,
-/// and their next rule points at the review until #13 adds them.
+/// Every screen the journey can show.
 enum Screen {
   when(Section.accident),
   where(Section.accident),
@@ -15,8 +16,11 @@ enum Screen {
   personPhone(Section.people),
   morePeople(Section.people),
   photos(Section.evidence),
+  morePhotos(Section.evidence),
   witnesses(Section.evidence),
+  moreWitnesses(Section.evidence),
   dashcam(Section.evidence),
+  moreDashcam(Section.evidence),
   policeCaseNumber(Section.report),
   insurer(Section.report),
   policyNumber(Section.report),
@@ -38,9 +42,17 @@ enum Screen {
     Screen.personRole => Screen.personName,
     Screen.personName => Screen.personPhone,
     Screen.personPhone => Screen.morePeople,
-    Screen.morePeople => Screen.review,
+    Screen.morePeople => Screen.photos,
+    Screen.photos => Screen.morePhotos,
+    Screen.morePhotos => Screen.witnesses,
+    Screen.witnesses => Screen.moreWitnesses,
+    Screen.moreWitnesses => Screen.dashcam,
+    Screen.dashcam => Screen.moreDashcam,
+    Screen.moreDashcam => Screen.policeCaseNumber,
+    Screen.policeCaseNumber => Screen.insurer,
+    Screen.insurer => Screen.policyNumber,
+    Screen.policyNumber => Screen.review,
     Screen.review => null,
-    _ => Screen.review,
   };
 
   /// The screen Back returns to, or null on the first question and the review. Back never
@@ -57,7 +69,31 @@ enum Screen {
     Screen.personName => Screen.personRole,
     Screen.personPhone => Screen.personName,
     Screen.morePeople => null,
-    Screen.review => null,
-    _ => Screen.review,
+    Screen.photos => Screen.personRole,
+    Screen.morePhotos => null,
+    Screen.witnesses => Screen.photos,
+    Screen.moreWitnesses => null,
+    Screen.dashcam => Screen.witnesses,
+    Screen.moreDashcam => null,
+    Screen.policeCaseNumber => Screen.dashcam,
+    Screen.insurer => Screen.policeCaseNumber,
+    Screen.policyNumber => Screen.insurer,
+    Screen.review => Screen.policyNumber,
   };
 }
+
+/// The five phrases the API's `missing` list uses, each with the screen that answers it.
+/// A phrase the app does not know has no screen, so the draft opens on the review.
+const missingScreens = {
+  'a vehicle': Screen.vehicleRegistration,
+  'a driver': Screen.personRole,
+  'an accident photograph': Screen.photos,
+  "the insurer's name": Screen.insurer,
+  'the policy number': Screen.policyNumber,
+};
+
+/// The screen a draft opens at: the first phrase in the API's `missing` list that the app
+/// knows, or the review when nothing is missing or that phrase is unknown.
+Screen resumeScreen(Claim claim) => claim.missing.isEmpty
+    ? Screen.review
+    : missingScreens[claim.missing.first] ?? Screen.review;

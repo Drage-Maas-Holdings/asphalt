@@ -42,3 +42,8 @@ Feature: Claim review
     When I tap {'Make claim pack'}
     Then the phone shared {'asphalt-AS-7K3QXM.pdf'}
     And I don't see {'Back'}
+
+  Scenario: A draft opens at the first missing item
+    Given a draft claim missing {"the insurer's name"}
+    Then I see {'Who is your insurer?'} text
+

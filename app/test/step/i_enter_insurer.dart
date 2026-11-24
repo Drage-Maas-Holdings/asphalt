@@ -4,4 +4,5 @@ import 'package:material_ui/material_ui.dart';
 /// Usage: I enter insurer {'Example Insure'}
 Future<void> iEnterInsurer(WidgetTester tester, String param1) async {
   await tester.enterText(find.byKey(const Key('insurer-field')), param1);
+  await tester.pumpAndSettle();
 }

@@ -52,13 +52,10 @@ Future<void> pumpDraftClaim(WidgetTester tester) async {
   await pumpJourney(tester, claim: Claim.fromJson(claim));
 }
 
-/// Opens a draft claim on the registration question, having answered the accident.
+/// Opens a draft claim on the registration question. A draft opens at its first missing
+/// item, and the vehicle comes first.
 Future<void> openRegistrationQuestion(WidgetTester tester) async {
   await pumpDraftClaim(tester);
-  await answerWhenAndWhere(tester);
-  await tester.tap(find.text(journeyIncident));
-  await tester.pumpAndSettle();
-  await tapNext(tester);
 }
 
 /// Types a registration and its make and model, then answers both questions.
@@ -81,11 +78,44 @@ Future<void> answerVehicle(
   await tapNext(tester);
 }
 
-/// Skips the vehicle questions and says there is nobody else, landing on the role question.
+/// Skips the vehicles and says there is nobody else, landing on the role question.
 Future<void> openRoleQuestion(WidgetTester tester) async {
   await openRegistrationQuestion(tester);
   await tester.tap(find.text('Skip'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('No, continue'));
   await tester.pumpAndSettle();
+}
+
+/// Skips an empty item and answers "No, continue" after it, landing on the next item.
+Future<void> skipItem(WidgetTester tester) async {
+  await tester.tap(find.text('Skip'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('No, continue'));
+  await tester.pumpAndSettle();
+}
+
+/// Opens a draft claim on the photograph question, skipping the vehicles and the people.
+Future<void> openPhotoQuestion(WidgetTester tester) async {
+  await openRegistrationQuestion(tester);
+  await skipItem(tester);
+  await skipItem(tester);
+}
+
+/// Opens a draft claim on the witness question, skipping the photographs.
+Future<void> openWitnessQuestion(WidgetTester tester) async {
+  await openPhotoQuestion(tester);
+  await skipItem(tester);
+}
+
+/// Opens a draft claim on the dashcam question, skipping the witnesses.
+Future<void> openDashcamQuestion(WidgetTester tester) async {
+  await openWitnessQuestion(tester);
+  await skipItem(tester);
+}
+
+/// Opens a draft claim on the police case number question, skipping the dashcam references.
+Future<void> openPoliceQuestion(WidgetTester tester) async {
+  await openDashcamQuestion(tester);
+  await skipItem(tester);
 }

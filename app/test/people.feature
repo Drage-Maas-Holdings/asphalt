@@ -14,3 +14,9 @@ Feature: People
     Given the role question on a phone-sized screen and the keyboard open
     Then Back and Next are inside the visible area
     And the screen has no list
+
+  Scenario: No after the last person leads to the photographs
+    Given the role question
+    When I choose {'Driver'}, answer {'Sam Dlamini'} and tap {'Skip'} on the phone
+    And I tap {'No, continue'}
+    Then I see the photograph question

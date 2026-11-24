@@ -1,22 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'journey.dart';
-
-/// Taps through the accident questions and skips the vehicles and people to the review,
-/// without saving: the claim already exists.
+/// Walks a saved draft claim from wherever it opens to the review, without saving anything:
+/// Skip on each empty question and "No, continue" after each item. The claim exists already,
+/// and the review has neither button, so the walk ends there.
 Future<void> openReviewStep(WidgetTester tester) async {
-  await answerWhenAndWhere(tester);
-  await tester.tap(find.text(journeyIncident));
-  await tester.pumpAndSettle();
-  await tapNext(tester);
-  await tester.tap(find.text('Skip'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('No, continue'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Skip'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('No, continue'));
-  await tester.pumpAndSettle();
+  while (true) {
+    final skip = find.text('Skip');
+    final no = find.text('No, continue');
+    if (skip.evaluate().isNotEmpty) {
+      await tester.tap(skip);
+    } else if (no.evaluate().isNotEmpty) {
+      await tester.tap(no);
+    } else {
+      return;
+    }
+    await tester.pumpAndSettle();
+  }
 }
 
 /// Usage: I open the review step
