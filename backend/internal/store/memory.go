@@ -102,6 +102,39 @@ func (m *Memory) AddDashcamRef(_ context.Context, id string, ref DashcamRef) (Cl
 	return copyClaim(claim), nil
 }
 
+// AddPhoto appends a photograph to a claim.
+func (m *Memory) AddPhoto(_ context.Context, id string, photo Photo) (Claim, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	claim, ok := m.claims[id]
+	if !ok {
+		return Claim{}, ErrNotFound
+	}
+	if len(claim.Photos) >= MaxPhotos {
+		return Claim{}, ErrTooManyPhotos
+	}
+	claim.Photos = append(claim.Photos, photo)
+	claim.UpdatedAt = m.now()
+	m.claims[id] = claim
+	return copyClaim(claim), nil
+}
+
+// Photo returns one photograph of a claim, or ErrNotFound.
+func (m *Memory) Photo(_ context.Context, id, photoID string) (Photo, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	claim, ok := m.claims[id]
+	if !ok {
+		return Photo{}, ErrNotFound
+	}
+	for _, photo := range claim.Photos {
+		if photo.ID == photoID {
+			return photo, nil
+		}
+	}
+	return Photo{}, ErrNotFound
+}
+
 // Ping always succeeds.
 func (m *Memory) Ping(_ context.Context) error { return nil }
 
@@ -110,5 +143,6 @@ func copyClaim(claim Claim) Claim {
 	claim.Vehicles = append([]Vehicle{}, claim.Vehicles...)
 	claim.People = append([]Person{}, claim.People...)
 	claim.DashcamRefs = append([]DashcamRef{}, claim.DashcamRefs...)
+	claim.Photos = append([]Photo{}, claim.Photos...)
 	return claim
 }

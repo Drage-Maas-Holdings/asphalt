@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -11,16 +12,25 @@ import (
 	"testing"
 
 	"asphalt/backend/internal/api"
+	"asphalt/backend/internal/evidence"
 	"asphalt/backend/internal/store"
 )
 
 func newServer() http.Handler {
-	return api.New(store.NewMemory(), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return api.New(store.NewMemory(), evidence.NewMemory(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func call(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func callBytes(t *testing.T, h http.Handler, method, path string, body []byte) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, path, bytes.NewReader(body))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
@@ -162,6 +172,141 @@ func TestVehiclesAndDashcamRefsAreAdded(t *testing.T) {
 	}
 	if len(claim.DashcamRefs) != 1 || claim.DashcamRefs[0].Description != "SD card in the glovebox" {
 		t.Fatalf("dashcam refs %+v", claim.DashcamRefs)
+	}
+}
+
+// onePixelPNG is a 1x1 PNG, enough for http.DetectContentType and an unchanged round trip.
+var onePixelPNG = []byte{
+	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+	0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+	0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+	0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+	0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41,
+	0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
+	0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00,
+	0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
+	0x42, 0x60, 0x82,
+}
+
+func TestAnUploadedPhotoIsServedBack(t *testing.T) {
+	h := newServer()
+	id := createClaim(t, h)
+	rec := callBytes(t, h, "POST", "/v1/claims/"+id+"/photos", onePixelPNG)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload: status %d, body %s", rec.Code, rec.Body)
+	}
+	var claim struct {
+		Photos []struct {
+			ID          string `json:"id"`
+			ContentType string `json:"content_type"`
+		} `json:"photos"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &claim); err != nil {
+		t.Fatal(err)
+	}
+	if len(claim.Photos) != 1 || claim.Photos[0].ContentType != "image/png" {
+		t.Fatalf("photos %+v, want one image/png", claim.Photos)
+	}
+	rec = call(t, h, "GET", "/v1/claims/"+id+"/photos/"+claim.Photos[0].ID, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("download: status %d, body %s", rec.Code, rec.Body)
+	}
+	if got := rec.Header().Get("Content-Type"); got != "image/png" {
+		t.Fatalf("content type %q, want image/png", got)
+	}
+	if !bytes.Equal(rec.Body.Bytes(), onePixelPNG) {
+		t.Fatalf("downloaded %d bytes, want the %d uploaded", rec.Body.Len(), len(onePixelPNG))
+	}
+}
+
+func TestRefusedPhotosAreProblemDetails(t *testing.T) {
+	gif := []byte("GIF89a" + strings.Repeat("\x00", 16))
+	tooLarge := make([]byte, 8<<20+1)
+	copy(tooLarge, []byte{0xff, 0xd8, 0xff, 0xe0}) // the first bytes of a JPEG
+	cases := []struct {
+		name   string
+		body   []byte
+		filled int
+		status int
+	}{
+		{"a GIF", gif, 0, http.StatusUnsupportedMediaType},
+		{"plain text", []byte("not an image"), 0, http.StatusUnsupportedMediaType},
+		{"a JPEG over 8 MB", tooLarge, 0, http.StatusRequestEntityTooLarge},
+		{"a 21st photograph", onePixelPNG, 20, http.StatusConflict},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := newServer()
+			id := createClaim(t, h)
+			for i := 0; i < c.filled; i++ {
+				rec := callBytes(t, h, "POST", "/v1/claims/"+id+"/photos", onePixelPNG)
+				if rec.Code != http.StatusCreated {
+					t.Fatalf("photo %d: status %d, body %s", i, rec.Code, rec.Body)
+				}
+			}
+			rec := callBytes(t, h, "POST", "/v1/claims/"+id+"/photos", c.body)
+			if rec.Code != c.status {
+				t.Fatalf("status %d, want %d, body %s", rec.Code, c.status, rec.Body)
+			}
+			if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+				t.Fatalf("content type %q, want application/problem+json", got)
+			}
+			var p struct {
+				Status int    `json:"status"`
+				Detail string `json:"detail"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil || p.Status != c.status {
+				t.Fatalf("body %s", rec.Body)
+			}
+			if p.Detail == "" {
+				t.Fatalf("no message in %s", rec.Body)
+			}
+			rec = call(t, h, "GET", "/v1/claims/"+id, "")
+			var claim struct {
+				Photos []json.RawMessage `json:"photos"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &claim); err != nil {
+				t.Fatal(err)
+			}
+			if len(claim.Photos) != c.filled {
+				t.Fatalf("the claim lists %d photographs, want %d", len(claim.Photos), c.filled)
+			}
+		})
+	}
+}
+
+func TestPhotosAreServedOnlyUnderTheirClaim(t *testing.T) {
+	h := newServer()
+	claimA, claimB := createClaim(t, h), createClaim(t, h)
+	rec := callBytes(t, h, "POST", "/v1/claims/"+claimA+"/photos", onePixelPNG)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload: status %d, body %s", rec.Code, rec.Body)
+	}
+	var uploaded struct {
+		Photos []struct {
+			ID string `json:"id"`
+		} `json:"photos"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &uploaded); err != nil {
+		t.Fatal(err)
+	}
+	if len(uploaded.Photos) != 1 {
+		t.Fatalf("photos %+v", uploaded.Photos)
+	}
+	photoID := uploaded.Photos[0].ID
+	const unknown = "0123456789abcdef0123456789abcdef"
+	for _, owner := range []string{claimB, unknown} {
+		rec = call(t, h, "GET", "/v1/claims/"+owner+"/photos/"+photoID, "")
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("under %s: status %d, want 404, body %s", owner, rec.Code, rec.Body)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "application/problem+json" {
+			t.Fatalf("under %s: content type %q", owner, got)
+		}
+	}
+	rec = call(t, h, "GET", "/v1/claims/"+claimA+"/photos/"+photoID, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("under its own claim: status %d, body %s", rec.Code, rec.Body)
 	}
 }
 

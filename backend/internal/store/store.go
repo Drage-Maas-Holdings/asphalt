@@ -177,6 +177,29 @@ func NewDashcamRef(description string) (DashcamRef, error) {
 	return DashcamRef{Description: description}, nil
 }
 
+// MaxPhotos is the most photographs one claim may hold.
+const MaxPhotos = 20
+
+// ErrTooManyPhotos is returned when a claim already holds MaxPhotos photographs.
+var ErrTooManyPhotos = errors.New("a claim holds at most 20 photographs")
+
+// Photo is one photograph on a claim. Its bytes live in the evidence files, under the
+// claim's id and the photo's id.
+type Photo struct {
+	ID          string
+	ContentType string
+	AddedAt     time.Time
+}
+
+// NewPhoto makes a photo with a random 128-bit id, as a claim's id is.
+func NewPhoto(contentType string) (Photo, error) {
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return Photo{}, err
+	}
+	return Photo{ID: hex.EncodeToString(raw[:]), ContentType: contentType, AddedAt: time.Now().UTC()}, nil
+}
+
 // Claim is one accident claim with everything recorded on it.
 type Claim struct {
 	ID          string
@@ -187,6 +210,7 @@ type Claim struct {
 	Vehicles    []Vehicle
 	People      []Person
 	DashcamRefs []DashcamRef
+	Photos      []Photo
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
@@ -225,6 +249,11 @@ type Store interface {
 	AddPerson(ctx context.Context, id string, person Person) (Claim, error)
 	// AddDashcamRef appends a dashcam reference to a claim and returns the whole claim.
 	AddDashcamRef(ctx context.Context, id string, ref DashcamRef) (Claim, error)
+	// AddPhoto appends a photograph to a claim and returns the whole claim, or
+	// ErrTooManyPhotos when it already holds MaxPhotos.
+	AddPhoto(ctx context.Context, id string, photo Photo) (Claim, error)
+	// Photo returns one photograph of a claim, or ErrNotFound.
+	Photo(ctx context.Context, id, photoID string) (Photo, error)
 	// Ping reports whether the store can serve requests. /healthz calls it.
 	Ping(ctx context.Context) error
 }

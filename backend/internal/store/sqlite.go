@@ -182,6 +182,9 @@ func (s *SQLite) Claim(ctx context.Context, id string) (Claim, error) {
 	if claim.DashcamRefs, err = s.dashcamRefs(ctx, id); err != nil {
 		return Claim{}, err
 	}
+	if claim.Photos, err = s.photos(ctx, id); err != nil {
+		return Claim{}, err
+	}
 	return claim, nil
 }
 
@@ -237,6 +240,28 @@ func (s *SQLite) dashcamRefs(ctx context.Context, claimID string) ([]DashcamRef,
 			return nil, err
 		}
 		out = append(out, ref)
+	}
+	return out, rows.Err()
+}
+
+func (s *SQLite) photos(ctx context.Context, claimID string) ([]Photo, error) {
+	rows, err := s.read.QueryContext(ctx,
+		`SELECT id, content_type, added_at FROM photos WHERE claim_id = ? ORDER BY position`, claimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Photo{}
+	for rows.Next() {
+		var photo Photo
+		var added string
+		if err := rows.Scan(&photo.ID, &photo.ContentType, &added); err != nil {
+			return nil, err
+		}
+		if photo.AddedAt, err = time.Parse(time.RFC3339Nano, added); err != nil {
+			return nil, err
+		}
+		out = append(out, photo)
 	}
 	return out, rows.Err()
 }
@@ -299,6 +324,63 @@ func (s *SQLite) AddDashcamRef(ctx context.Context, id string, ref DashcamRef) (
 		return Claim{}, err
 	}
 	return s.Claim(ctx, id)
+}
+
+// AddPhoto appends a photograph to a claim. The count and the insert are one write
+// transaction, so two uploads cannot slip past the limit together.
+func (s *SQLite) AddPhoto(ctx context.Context, id string, photo Photo) (Claim, error) {
+	err := inTx(ctx, s.write, func(tx *sql.Tx) error {
+		var exists int
+		err := tx.QueryRowContext(ctx, `SELECT 1 FROM claims WHERE id = ?`, id).Scan(&exists)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		var count int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM photos WHERE claim_id = ?`, id,
+		).Scan(&count); err != nil {
+			return err
+		}
+		if count >= MaxPhotos {
+			return ErrTooManyPhotos
+		}
+		var position int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COALESCE(MAX(position), 0) + 1 FROM photos WHERE claim_id = ?`, id,
+		).Scan(&position); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx,
+			`INSERT INTO photos (id, claim_id, position, content_type, added_at) VALUES (?, ?, ?, ?, ?)`,
+			photo.ID, id, position, photo.ContentType, formatTime(photo.AddedAt))
+		return err
+	})
+	if err != nil {
+		return Claim{}, err
+	}
+	return s.Claim(ctx, id)
+}
+
+// Photo returns one photograph of a claim, or ErrNotFound.
+func (s *SQLite) Photo(ctx context.Context, id, photoID string) (Photo, error) {
+	var photo Photo
+	var added string
+	err := s.read.QueryRowContext(ctx,
+		`SELECT id, content_type, added_at FROM photos WHERE claim_id = ? AND id = ?`, id, photoID,
+	).Scan(&photo.ID, &photo.ContentType, &added)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Photo{}, ErrNotFound
+	}
+	if err != nil {
+		return Photo{}, err
+	}
+	if photo.AddedAt, err = time.Parse(time.RFC3339Nano, added); err != nil {
+		return Photo{}, err
+	}
+	return photo, nil
 }
 
 // addChild appends one row to a claim's child table at the next position, in one write

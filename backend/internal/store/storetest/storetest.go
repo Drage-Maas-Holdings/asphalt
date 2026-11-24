@@ -5,6 +5,7 @@ package storetest
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"testing"
 	"time"
@@ -129,6 +130,69 @@ func Run(t *testing.T, fresh func(t *testing.T) store.Store) {
 		}
 		if len(got.DashcamRefs) != 1 || got.DashcamRefs[0] != ref {
 			t.Fatalf("dashcam refs %+v", got.DashcamRefs)
+		}
+	})
+
+	t.Run("a claim holds at most 20 photographs", func(t *testing.T) {
+		s := fresh(t)
+		created, err := s.CreateClaim(ctx, accident(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < store.MaxPhotos; i++ {
+			photo := store.Photo{
+				ID:          fmt.Sprintf("%032x", i),
+				ContentType: "image/png",
+				AddedAt:     time.Date(2026, 11, 20, 8, 15, i, 0, time.UTC),
+			}
+			if _, err := s.AddPhoto(ctx, created.ID, photo); err != nil {
+				t.Fatalf("photo %d: %v", i, err)
+			}
+		}
+		twentyFirst := store.Photo{
+			ID:          fmt.Sprintf("%032x", store.MaxPhotos),
+			ContentType: "image/jpeg",
+			AddedAt:     time.Date(2026, 11, 20, 8, 16, 0, 0, time.UTC),
+		}
+		if _, err := s.AddPhoto(ctx, created.ID, twentyFirst); !errors.Is(err, store.ErrTooManyPhotos) {
+			t.Fatalf("the 21st photograph gave %v, want ErrTooManyPhotos", err)
+		}
+		got, err := s.Claim(ctx, created.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Photos) != store.MaxPhotos {
+			t.Fatalf("the claim lists %d photographs, want %d", len(got.Photos), store.MaxPhotos)
+		}
+	})
+
+	t.Run("a photograph reads back by id", func(t *testing.T) {
+		s := fresh(t)
+		created, err := s.CreateClaim(ctx, accident(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := store.Photo{
+			ID:          "0123456789abcdef0123456789abcdef",
+			ContentType: "image/jpeg",
+			AddedAt:     time.Date(2026, 11, 20, 8, 15, 0, 0, time.UTC),
+		}
+		if _, err := s.AddPhoto(ctx, created.ID, want); err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.Photo(ctx, created.ID, want.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.ID != want.ID || got.ContentType != want.ContentType || !got.AddedAt.Equal(want.AddedAt) {
+			t.Fatalf("photo %+v, want %+v", got, want)
+		}
+		const photoID = "fedcba9876543210fedcba9876543210"
+		if _, err := s.Photo(ctx, created.ID, photoID); !errors.Is(err, store.ErrNotFound) {
+			t.Fatalf("an unknown photo id gave %v, want ErrNotFound", err)
+		}
+		if _, err := s.Photo(ctx, photoID, want.ID); !errors.Is(err, store.ErrNotFound) {
+			t.Fatalf("a photo under the wrong claim gave %v, want ErrNotFound", err)
 		}
 	})
 

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"asphalt/backend/internal/api"
+	"asphalt/backend/internal/evidence"
 	"asphalt/backend/internal/store"
 )
 
@@ -33,6 +34,11 @@ func run(log *slog.Logger) error {
 	if path == "" {
 		return errors.New("DATABASE_PATH is not set; it names the SQLite file, such as /data/asphalt.db")
 	}
+	// Photograph bytes live beside the database on the same volume.
+	evidenceDir := os.Getenv("EVIDENCE_DIR")
+	if evidenceDir == "" {
+		return errors.New("EVIDENCE_DIR is not set; it names the folder for photographs, such as /data/evidence")
+	}
 	opening, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	s, err := store.NewSQLite(opening, path)
@@ -43,7 +49,7 @@ func run(log *slog.Logger) error {
 
 	server := &http.Server{
 		Addr:              listen,
-		Handler:           api.New(s, log),
+		Handler:           api.New(s, evidence.NewDisk(evidenceDir), log),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

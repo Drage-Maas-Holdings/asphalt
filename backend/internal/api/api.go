@@ -3,18 +3,24 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"asphalt/backend/internal/evidence"
 	"asphalt/backend/internal/store"
 )
 
 // MaxBodyBytes is the largest request body the API reads.
 const MaxBodyBytes = 1 << 20
+
+// MaxPhotoBytes is the largest photograph the API accepts, 8 MiB.
+const MaxPhotoBytes = 8 << 20
 
 type claimJSON struct {
 	ID               string        `json:"id"`
@@ -30,6 +36,7 @@ type claimJSON struct {
 	Vehicles         []vehicleJSON `json:"vehicles"`
 	People           []personJSON  `json:"people"`
 	DashcamRefs      []dashcamJSON `json:"dashcam_refs"`
+	Photos           []photoJSON   `json:"photos"`
 	CreatedAt        time.Time     `json:"created_at"`
 	UpdatedAt        time.Time     `json:"updated_at"`
 }
@@ -47,6 +54,12 @@ type personJSON struct {
 
 type dashcamJSON struct {
 	Description string `json:"description"`
+}
+
+type photoJSON struct {
+	ID          string    `json:"id"`
+	ContentType string    `json:"content_type"`
+	AddedAt     time.Time `json:"added_at"`
 }
 
 type personRequest struct {
@@ -98,8 +111,8 @@ func (u updateClaimRequest) accident() (store.Accident, error) {
 }
 
 // New returns the API's handler. Everything it offers sits under /v1/, and /healthz sits
-// outside it for the Kubernetes probes.
-func New(s store.Store, log *slog.Logger) http.Handler {
+// outside it for the Kubernetes probes. Photograph bytes go through files.
+func New(s store.Store, files evidence.Files, log *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Ping(r.Context()); err != nil {
@@ -207,6 +220,93 @@ func New(s store.Store, log *slog.Logger) http.Handler {
 		}
 		writeJSON(w, http.StatusCreated, toJSON(claim))
 	})
+	mux.HandleFunc("POST /v1/claims/{id}/photos", func(w http.ResponseWriter, r *http.Request) {
+		claim, err := s.Claim(r.Context(), r.PathValue("id"))
+		if err != nil {
+			claimFailed(w, log, err)
+			return
+		}
+		// Read the claim first, so a refused upload is not streamed onto the volume.
+		if claim.Status != store.StatusDraft {
+			writeProblem(w, http.StatusConflict, "Conflict", "a claim only takes photographs while it is a draft")
+			return
+		}
+		if len(claim.Photos) >= store.MaxPhotos {
+			writeProblem(w, http.StatusConflict, "Conflict", store.ErrTooManyPhotos.Error())
+			return
+		}
+		body := http.MaxBytesReader(w, r.Body, MaxPhotoBytes)
+		// Read the first bytes so the type comes from the content, not the caller's header,
+		// then stream the rest into the files without holding it all in memory.
+		head := make([]byte, 512)
+		n, err := io.ReadFull(body, head)
+		if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+			writeProblem(w, http.StatusBadRequest, "Bad Request", "the photograph could not be read")
+			return
+		}
+		contentType := http.DetectContentType(head[:n])
+		if contentType != "image/jpeg" && contentType != "image/png" {
+			writeProblem(w, http.StatusUnsupportedMediaType, "Unsupported Media Type",
+				"a photograph must be a JPEG or a PNG, judged from its first bytes")
+			return
+		}
+		photo, err := store.NewPhoto(contentType)
+		if err != nil {
+			storeFailed(w, log, err)
+			return
+		}
+		name := claim.ID + "/" + photo.ID
+		if err := files.Put(r.Context(), name, io.MultiReader(bytes.NewReader(head[:n]), body)); err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				writeProblem(w, http.StatusRequestEntityTooLarge, "Content Too Large", "a photograph is at most 8 MB")
+				return
+			}
+			storeFailed(w, log, err)
+			return
+		}
+		claim, err = s.AddPhoto(r.Context(), claim.ID, photo)
+		if err != nil {
+			if err := files.Delete(r.Context(), name); err != nil {
+				log.Error("delete a photograph the store refused", "name", name, "err", err)
+			}
+			if errors.Is(err, store.ErrTooManyPhotos) {
+				writeProblem(w, http.StatusConflict, "Conflict", err.Error())
+				return
+			}
+			claimFailed(w, log, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, toJSON(claim))
+	})
+	mux.HandleFunc("GET /v1/claims/{id}/photos/{photo}", func(w http.ResponseWriter, r *http.Request) {
+		claimID, photoID := r.PathValue("id"), r.PathValue("photo")
+		// The store check keeps a photo of another claim a 404, and names its type.
+		photo, err := s.Photo(r.Context(), claimID, photoID)
+		if errors.Is(err, store.ErrNotFound) {
+			writeProblem(w, http.StatusNotFound, "Not Found", "no photograph with that id")
+			return
+		}
+		if err != nil {
+			storeFailed(w, log, err)
+			return
+		}
+		f, err := files.Open(r.Context(), claimID+"/"+photoID)
+		if errors.Is(err, evidence.ErrNotFound) {
+			writeProblem(w, http.StatusNotFound, "Not Found", "no photograph with that id")
+			return
+		}
+		if err != nil {
+			storeFailed(w, log, err)
+			return
+		}
+		defer f.Close()
+		w.Header().Set("Content-Type", photo.ContentType)
+		w.WriteHeader(http.StatusOK)
+		if _, err := io.Copy(w, f); err != nil {
+			log.Error("send a photograph", "claim", claimID, "photo", photoID, "err", err)
+		}
+	})
 	return logRequests(log, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// ServeMux answers an unknown route or a method mismatch itself, in plain text.
 		// The API answers every error as problem details, so check for a match first.
@@ -234,6 +334,7 @@ func toJSON(claim store.Claim) claimJSON {
 		Vehicles:         make([]vehicleJSON, 0, len(claim.Vehicles)),
 		People:           make([]personJSON, 0, len(claim.People)),
 		DashcamRefs:      make([]dashcamJSON, 0, len(claim.DashcamRefs)),
+		Photos:           make([]photoJSON, 0, len(claim.Photos)),
 		CreatedAt:        claim.CreatedAt,
 		UpdatedAt:        claim.UpdatedAt,
 	}
@@ -245,6 +346,9 @@ func toJSON(claim store.Claim) claimJSON {
 	}
 	for _, d := range claim.DashcamRefs {
 		out.DashcamRefs = append(out.DashcamRefs, dashcamJSON{Description: d.Description})
+	}
+	for _, p := range claim.Photos {
+		out.Photos = append(out.Photos, photoJSON{ID: p.ID, ContentType: p.ContentType, AddedAt: p.AddedAt})
 	}
 	return out
 }
