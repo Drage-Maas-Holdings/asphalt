@@ -75,7 +75,7 @@ No route lists claims.
 | `lib/claim_pack.dart` | `ClaimPack`: the notice, summary and evidence list as sections, which the review step shows, and `toPdf`, which adds one page per photograph |
 | `lib/theme.dart` | The light theme and the bundled Nunito font, which the PDF also uses |
 
-The app works online only. When a call fails, the step keeps what the driver typed and shows the error. Dates show as 20 November 2026, 08:15.
+The app works online only. When a call fails, the step keeps what the driver typed and shows the error. An error answer that is not JSON becomes an `ApiException` titled `HTTP <status>`, so it still reaches the step. The app bar offers "Start a new claim" whenever the phone remembers an id, including when the remembered claim fails to load. Dates show as 20 November 2026, 08:15.
 
 ## Tests
 
