@@ -8,7 +8,6 @@ DEFERRED
 - 24 November 2026 | #1 | Write a photograph's row before its file, so a crash cannot leave an orphan file. | A crash loses one file, never a claim.
 - 24 November 2026 | #1 | Test that a store failure answers 500 with an empty detail. | The handler returns it; no test pins it.
 OUT OF SCOPE
-- 24 November 2026 | #1 | A dashboard with a claim list, search, status filter and resuming drafts. | Not in the first version.
 - 24 November 2026 | #1 | Sign-in, accounts and ownership checks. | Not in the first version.
 - 24 November 2026 | #1 | Saving drafts on the phone and syncing later, including typed text kept after the app is closed. | Not in the first version.
 - 24 November 2026 | #1 | S3-compatible evidence storage. | The file interface leaves room for it later.
@@ -17,6 +16,8 @@ OUT OF SCOPE
 - 24 November 2026 | #1 | Insurer integrations, automatic submission, automated approval, fraud decisions and payment processing. | Asphalt prepares a claim only.
 - 24 November 2026 | #1 | Any claims-staff or internal insurer workflow. | Asphalt prepares a claim only.
 - 24 November 2026 | #1 | The Dribbble shot's safety check, SOS button and "What happens next" timeline. | They imply features this version does not have.
-- 24 November 2026 | #1 | A dark theme. | Light theme only for this version.
+- 25 November 2026 | #9 | A claim list that survives a reinstall. | Needs sign-in first.
+- 25 November 2026 | #9 | Search and a status filter on the home view. | The list is short for now.
+- 25 November 2026 | #9 | New fields on the claim itself. | This change reshapes the screens, not the claim.
 DECISIONS
 NOTES

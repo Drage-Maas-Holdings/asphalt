@@ -65,17 +65,37 @@ No route lists claims.
 
 ## App
 
+The app opens on a home that lists this phone's claims. A claim opens in the journey, which asks one question per screen.
+
 | Module | Holds |
 | --- | --- |
 | `lib/api.dart` | `ApiClient`, `ApiException` |
-| `lib/claim.dart` | `Claim` and its parts, read from the API's JSON |
+| `lib/claim.dart` | `Claim` and its parts, read from the API's JSON, and `statusLabel`, the one map from an API status to Draft, Ready, Sent or Complete |
 | `lib/device.dart` | `Device`: pick a photograph (`image_picker`, at most 2048 px) and share a PDF (`printing`). Tests use a fake |
-| `lib/claim_flow.dart` | The five-step flow, with Next, Back and the progress bar, and the remembered claim id in `shared_preferences` |
-| `lib/steps/` | One file per step: start, parties, evidence, report, review |
-| `lib/claim_pack.dart` | `ClaimPack`: the notice, summary and evidence list as sections, which the review step shows, and `toPdf`, which adds one page per photograph |
-| `lib/theme.dart` | The light theme and the bundled Nunito font, which the PDF also uses |
+| `lib/remembered_claims.dart` | `RememberedClaims`: the list of claim ids in `shared_preferences`. It moves the old single `claim_id` into the list, adds an id once and removes one only when the driver asks |
+| `lib/home.dart` | `ClaimsHome`: fetches each remembered claim by id, in parallel, and lists them by accident date, newest first |
+| `lib/journey/` | `ClaimJourney`: the question screens, the Back and Next or Skip bar, the "Anyone else?" screens and the section progress bar. `resumeScreen(claim)` finds the screen for the first item in `missing` |
+| `lib/steps/review_step.dart` | The review screen: status, what is missing, the claim pack's summary and the actions that fit the status |
+| `lib/claim_pack.dart` | `ClaimPack`: the notice, summary and evidence list as sections, which the review shows, and `toPdf`, which adds one page per photograph |
+| `lib/theme.dart` | The light and dark Material 3 themes, built from one blue seed colour in the system font. The bundled Nunito font is only for the PDF |
 
-The app works online only. When a call fails, the step keeps what the driver typed and shows the error. An error answer that is not JSON becomes an `ApiException` titled `HTTP <status>`, so it still reaches the step. The app bar offers "Start a new claim" whenever the phone remembers an id, including when the remembered claim fails to load. Dates show as 20 November 2026, 08:15.
+### Journey
+
+The questions come in this order: when, where, what happened, then the vehicle (registration, make and model), each person (role, name, phone), photographs, witnesses, dashcam references, the police case number, the insurer, the policy number and the review.
+
+- The claim is created when the third accident question is answered. Nothing is saved before that, and the accident questions cannot be skipped because the API needs all three.
+- Next reads Skip while an answer is empty. Skipping a vehicle or a person drops that item. Once a registration is typed, the make and model cannot be skipped. A vehicle and a person are saved when their last question is answered.
+- After a vehicle, person, photograph, witness or dashcam reference is saved, a screen asks "Anyone else?" with "Yes, add one" and "No, continue". These screens have no Back.
+- Back returns to the previous question of the same item, or to the first question of the previous section. It is hidden on the first vehicle question.
+- A Ready, Sent or Complete claim opens on the review screen with no walk through the questions. "Edit again" turns it back into a Draft.
+- Every question screen has no scroll area, so Back and Next stay in view with the keyboard open. The review screen is a summary and may scroll.
+- A draft opens at the screen for the first item in `missing`, through one table of the five phrases in the app. An unknown phrase opens the review.
+
+### Home
+
+A remembered claim the API answers 404 for shows "This claim could not be found" with a Remove button. A claim that fails to load for another reason shows "Could not load" with a Retry button. The app never removes an id by itself, because a request that matches no route also answers 404.
+
+The app works online only. When a call fails, the screen keeps what the driver typed and shows the error. An error answer that is not JSON becomes an `ApiException` titled `HTTP <status>`. Dates show as 20 November 2026, 08:15.
 
 ## Tests
 
@@ -86,6 +106,7 @@ The app works online only. When a call fails, the step keeps what the driver typ
 | Evidence files, disk and memory | `backend/internal/evidence/` | `cd backend && go test -race -run TestName ./internal/evidence/` |
 | Routes | `backend/internal/api/api_test.go` | `cd backend && go test -race -run TestName ./internal/api/` |
 | `ApiClient`, `ClaimPack` | `app/test/*_test.dart` | `cd app && flutter test test/api_test.dart --plain-name 'name'` |
-| Screens | `app/test/*.feature`, with the fake API and fake `Device` in `app/test/step/` | `cd app && flutter test test/start_claim_test.dart` |
+| `RememberedClaims`, `resumeScreen` | `app/test/*_test.dart` | `cd app && flutter test test/remembered_claims_test.dart --plain-name 'name'` |
+| Screens | `app/test/*.feature`, with the fake API and fake `Device` in `app/test/step/` | `cd app && flutter test test/home_test.dart` |
 
 The suites go through the queue: `test-queue submit heavy 'make lint && make test'`, and `test-queue submit heavy "make features OUT=$PWD"` after a `.feature` change.
