@@ -114,6 +114,27 @@ void main() {
     expect(claim.photos.single.contentType, 'image/jpeg');
   });
 
+  test(
+    'an error answer that is not JSON is an ApiException with the status',
+    () async {
+      final api = clientFor(
+        (request) async => http.Response(
+          '<html>Bad Gateway</html>',
+          502,
+          headers: {'content-type': 'text/html'},
+        ),
+      );
+      await expectLater(
+        api.getClaim('0123456789abcdef0123456789abcdef'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.status, 'status', 502)
+              .having((e) => e.title, 'title', 'HTTP 502'),
+        ),
+      );
+    },
+  );
+
   test('a request that fails before an answer is status 0', () async {
     final api = clientFor(
       (request) async => throw http.ClientException('connection refused'),

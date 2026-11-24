@@ -179,12 +179,7 @@ class ApiClient {
       );
     }
     if (response.statusCode >= 400) {
-      final decoded = response.body.isEmpty
-          ? null
-          : jsonDecode(utf8.decode(response.bodyBytes));
-      final problem = decoded is Map<String, Object?>
-          ? decoded
-          : const <String, Object?>{};
+      final problem = _problemOf(response);
       throw ApiException(
         response.statusCode,
         problem['title'] as String? ?? 'HTTP ${response.statusCode}',
@@ -192,6 +187,18 @@ class ApiClient {
       );
     }
     return response;
+  }
+
+  /// Reads an error answer's problem details. A body that is not JSON, such as a proxy's
+  /// error page, has none, so the caller falls back to the status code.
+  Map<String, Object?> _problemOf(http.Response response) {
+    if (response.body.isEmpty) return const <String, Object?>{};
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      return decoded is Map<String, Object?> ? decoded : const {};
+    } on FormatException {
+      return const <String, Object?>{};
+    }
   }
 
   Future<Object?> _send(Future<http.Response> Function() request) async {
