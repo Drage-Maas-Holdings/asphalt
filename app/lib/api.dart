@@ -2,20 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// One item, as the API returns it.
-class Item {
-  const Item({required this.id, required this.name, required this.createdAt});
-
-  factory Item.fromJson(Map<String, Object?> json) => Item(
-    id: json['id']! as int,
-    name: json['name']! as String,
-    createdAt: DateTime.parse(json['created_at']! as String),
-  );
-
-  final int id;
-  final String name;
-  final DateTime createdAt;
-}
+import 'claim.dart';
 
 /// An error answer from the API, read from its RFC 9457 problem details, or a request that
 /// never got an answer (status 0).
@@ -41,23 +28,58 @@ class ApiClient {
   final Uri baseUrl;
   final http.Client _client;
 
-  Future<List<Item>> listItems() async {
-    final body = await _send(() => _client.get(baseUrl.resolve('/v1/items')));
-    return [
-      for (final item in body as List<Object?>)
-        Item.fromJson(item! as Map<String, Object?>),
-    ];
-  }
-
-  Future<Item> createItem(String name) async {
+  Future<Claim> createClaim({
+    required DateTime occurredAt,
+    required String location,
+    required String incidentType,
+  }) async {
     final body = await _send(
       () => _client.post(
-        baseUrl.resolve('/v1/items'),
+        baseUrl.resolve('/v1/claims'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'name': name}),
+        body: jsonEncode({
+          'occurred_at': occurredAt.toUtc().toIso8601String(),
+          'location': location,
+          'incident_type': incidentType,
+        }),
       ),
     );
-    return Item.fromJson(body! as Map<String, Object?>);
+    return Claim.fromJson(body! as Map<String, Object?>);
+  }
+
+  Future<Claim> getClaim(String id) async {
+    final body = await _send(
+      () => _client.get(baseUrl.resolve('/v1/claims/$id')),
+    );
+    return Claim.fromJson(body! as Map<String, Object?>);
+  }
+
+  Future<Claim> updateClaim(
+    String id, {
+    required DateTime occurredAt,
+    required String location,
+    required String incidentType,
+    String description = '',
+    String policeCaseNumber = '',
+    String insurerName = '',
+    String policyNumber = '',
+  }) async {
+    final body = await _send(
+      () => _client.put(
+        baseUrl.resolve('/v1/claims/$id'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'occurred_at': occurredAt.toUtc().toIso8601String(),
+          'location': location,
+          'incident_type': incidentType,
+          'description': description,
+          'police_case_number': policeCaseNumber,
+          'insurer_name': insurerName,
+          'policy_number': policyNumber,
+        }),
+      ),
+    );
+    return Claim.fromJson(body! as Map<String, Object?>);
   }
 
   void close() => _client.close();

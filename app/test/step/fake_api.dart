@@ -4,31 +4,194 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:asphalt/api.dart';
 
-/// The API the scenarios talk to. A Given step sets it up and `the app starts` uses it.
-late ApiClient fakeApi;
+/// The id the fake gives a claim of its own.
+const fakeClaimId = '0123456789abcdef0123456789abcdef';
 
-/// An API that keeps its items in memory, as the backend's memory store does.
-ApiClient apiWithItems(List<String> names) {
-  final items = [
-    for (final (index, name) in names.indexed)
-      {'id': index + 1, 'name': name, 'created_at': '2026-11-23T10:00:00Z'},
-  ];
-  return ApiClient(
+/// The reference the fake gives a claim it creates.
+const fakeClaimReference = 'AS-7K3QXM';
+
+/// The API the scenarios talk to. A Given step sets it up and `the app starts` uses it.
+late FakeClaimsApi fakeApi;
+
+/// A claim as the API answers with it. A scenario that needs one to exist builds it here.
+Map<String, Object?> claimJson({
+  String id = fakeClaimId,
+  String reference = fakeClaimReference,
+  String status = 'draft',
+  String occurredAt = '2026-11-20T06:15:00Z',
+  String location = 'N1 Bellville off-ramp',
+  String incidentType = 'collision',
+  String description = '',
+  String policeCaseNumber = '',
+  String insurerName = '',
+  String policyNumber = '',
+}) => {
+  'id': id,
+  'reference': reference,
+  'status': status,
+  'missing': [
+    'a vehicle',
+    'a driver',
+    'an accident photograph',
+    "the insurer's name",
+    'the policy number',
+  ],
+  'occurred_at': occurredAt,
+  'location': location,
+  'incident_type': incidentType,
+  'description': description,
+  'police_case_number': policeCaseNumber,
+  'insurer_name': insurerName,
+  'policy_number': policyNumber,
+  'vehicles': <Object?>[],
+  'people': <Object?>[],
+  'dashcam_refs': <Object?>[],
+  'photos': <Object?>[],
+  'created_at': '2026-11-20T06:16:00Z',
+  'updated_at': '2026-11-20T06:16:00Z',
+};
+
+/// An API that keeps its claims in memory, as the backend's memory store does, and records
+/// every request it receives. It returns `missing` as the scenario sets it and never works
+/// it out.
+class FakeClaimsApi {
+  FakeClaimsApi({List<Map<String, Object?>>? claims, this.reachable = true})
+    : claims = {
+        for (final claim in claims ?? const <Map<String, Object?>>[])
+          claim['id']! as String: claim,
+      };
+
+  final Map<String, Map<String, Object?>> claims;
+  final requests = <http.Request>[];
+
+  /// When false, every request fails before it gets an answer, as with no signal.
+  bool reachable;
+
+  late final ApiClient client = ApiClient(
     Uri.parse('https://api.test:8100'),
-    client: MockClient((request) async {
-      if (request.method == 'POST') {
-        final name =
-            (jsonDecode(request.body) as Map<String, Object?>)['name']!
-                as String;
-        final item = {
-          'id': items.length + 1,
-          'name': name,
-          'created_at': '2026-11-23T10:00:00Z',
-        };
-        items.add(item);
-        return http.Response(jsonEncode(item), 201);
+    client: MockClient(_handle),
+  );
+
+  Future<http.Response> _handle(http.Request request) async {
+    requests.add(request);
+    if (!reachable) throw http.ClientException('connection refused');
+    final segments = request.url.pathSegments;
+    final method = request.method;
+    if (segments.length < 2 || segments[0] != 'v1' || segments[1] != 'claims') {
+      return _notFound();
+    }
+    if (method == 'POST' && segments.length == 2) return _create(request);
+    final claim = claims[segments[2]];
+    if (claim == null) return _notFound();
+    if (segments.length == 3) {
+      if (method == 'GET') return _answer(claim, 200);
+      if (method == 'PUT') return _update(claim, request);
+    }
+    if (method == 'POST' && segments.length == 4) {
+      switch (segments[3]) {
+        case 'vehicles':
+          final body = _body(request);
+          _list(claim, 'vehicles').add({
+            'registration': body['registration'],
+            'make_model': body['make_model'],
+          });
+          return _answer(claim, 201);
+        case 'people':
+          final body = _body(request);
+          _list(claim, 'people').add({
+            'role': body['role'],
+            'name': body['name'],
+            'phone': body['phone'] ?? '',
+          });
+          return _answer(claim, 201);
+        case 'dashcam_refs':
+          final body = _body(request);
+          _list(
+            claim,
+            'dashcam_refs',
+          ).add({'description': body['description']});
+          return _answer(claim, 201);
+        case 'photos':
+          final photo = {
+            'id': 'photo-${_list(claim, 'photos').length + 1}',
+            'content_type':
+                request.headers['content-type'] ?? 'application/octet-stream',
+            'added_at': '2026-11-20T06:16:00Z',
+          };
+          _list(claim, 'photos').add(photo);
+          return _answer(claim, 201);
+        case 'status':
+          claim['status'] = _body(request)['status'];
+          return _answer(claim, 200);
       }
-      return http.Response(jsonEncode(items), 200);
+    }
+    if (method == 'GET' && segments.length == 5 && segments[3] == 'photos') {
+      for (final entry in _list(claim, 'photos')) {
+        final photo = entry! as Map<String, Object?>;
+        if (photo['id'] == segments[4]) {
+          return http.Response.bytes(
+            const [1, 2, 3],
+            200,
+            headers: {'content-type': photo['content_type']! as String},
+          );
+        }
+      }
+      return _notFound();
+    }
+    return _notFound();
+  }
+
+  http.Response _create(http.Request request) {
+    final body = _body(request);
+    final id = '${claims.length + 1}'.padLeft(32, '0');
+    final claim = claimJson(
+      id: id,
+      occurredAt: body['occurred_at']! as String,
+      location: body['location']! as String,
+      incidentType: body['incident_type']! as String,
+      description: body['description'] as String? ?? '',
+    );
+    claims[id] = claim;
+    return _answer(claim, 201);
+  }
+
+  http.Response _update(Map<String, Object?> claim, http.Request request) {
+    final body = _body(request);
+    for (final field in const [
+      'occurred_at',
+      'location',
+      'incident_type',
+      'description',
+      'police_case_number',
+      'insurer_name',
+      'policy_number',
+    ]) {
+      if (body.containsKey(field)) claim[field] = body[field];
+    }
+    return _answer(claim, 200);
+  }
+
+  Map<String, Object?> _body(http.Request request) =>
+      jsonDecode(request.body) as Map<String, Object?>;
+
+  List<Object?> _list(Map<String, Object?> claim, String name) =>
+      claim[name]! as List<Object?>;
+
+  http.Response _answer(Map<String, Object?> claim, int status) =>
+      http.Response(
+        jsonEncode(claim),
+        status,
+        headers: {'content-type': 'application/json'},
+      );
+
+  http.Response _notFound() => http.Response(
+    jsonEncode({
+      'type': 'about:blank',
+      'title': 'Not Found',
+      'status': 404,
+      'detail': 'no route for that request',
     }),
+    404,
+    headers: {'content-type': 'application/problem+json'},
   );
 }

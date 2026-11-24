@@ -1,28 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'claim_flow.dart';
 import 'config.dart';
-import 'items_page.dart';
+import 'device.dart';
+import 'theme.dart';
 
 void main() {
-  runApp(App(api: ApiClient(Uri.parse(apiBaseUrl))));
+  runApp(App(api: ApiClient(Uri.parse(apiBaseUrl)), device: PhoneDevice()));
 }
 
 class App extends StatelessWidget {
-  const App({super.key, required this.api});
+  const App({super.key, required this.api, required this.device});
 
   final ApiClient api;
+  final Device device;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'asphalt',
-      theme: ThemeData(colorSchemeSeed: Colors.teal),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.teal,
-        brightness: Brightness.dark,
-      ),
-      home: ItemsPage(api: api),
+      theme: asphaltTheme,
+      home: ClaimFlow(api: api, device: device),
     );
   }
 }

@@ -4,67 +4,80 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:asphalt/api.dart';
+import 'package:asphalt/claim.dart';
 
 ApiClient clientFor(MockClientHandler handler) =>
     ApiClient(Uri.parse('https://api.test:8100'), client: MockClient(handler));
 
-void main() {
-  test('listItems reads the items from GET /v1/items', () async {
-    final api = clientFor((request) async {
-      expect(request.method, 'GET');
-      expect(request.url.toString(), 'https://api.test:8100/v1/items');
-      return http.Response(
-        jsonEncode([
-          {'id': 1, 'name': 'milk', 'created_at': '2026-11-23T10:00:00Z'},
-        ]),
-        200,
-      );
-    });
-    final items = await api.listItems();
-    expect(items.single.name, 'milk');
-    expect(items.single.createdAt, DateTime.utc(2026, 11, 23, 10));
-  });
+/// A claim as the API answers with it, for the tests that read one.
+final createdClaim = {
+  'id': '0123456789abcdef0123456789abcdef',
+  'reference': 'AS-7K3QXM',
+  'status': 'draft',
+  'missing': [
+    'a vehicle',
+    'a driver',
+    'an accident photograph',
+    "the insurer's name",
+    'the policy number',
+  ],
+  'occurred_at': '2026-11-20T06:15:00Z',
+  'location': 'N1 Bellville off-ramp',
+  'incident_type': 'collision',
+  'description': '',
+  'police_case_number': '',
+  'insurer_name': '',
+  'policy_number': '',
+  'vehicles': <Object?>[],
+  'people': <Object?>[],
+  'dashcam_refs': <Object?>[],
+  'photos': <Object?>[],
+  'created_at': '2026-11-20T06:16:00Z',
+  'updated_at': '2026-11-20T06:16:00Z',
+};
 
-  test('createItem posts the name as JSON', () async {
+void main() {
+  test('createClaim posts the accident details to /v1/claims', () async {
     final api = clientFor((request) async {
       expect(request.method, 'POST');
-      expect(jsonDecode(request.body), {'name': 'eggs'});
-      return http.Response(
-        jsonEncode({
-          'id': 2,
-          'name': 'eggs',
-          'created_at': '2026-11-23T10:00:00Z',
-        }),
-        201,
-      );
+      expect(request.url.toString(), 'https://api.test:8100/v1/claims');
+      expect(jsonDecode(request.body), {
+        'occurred_at': '2026-11-20T06:15:00.000Z',
+        'location': 'N1 Bellville off-ramp',
+        'incident_type': 'collision',
+      });
+      return http.Response(jsonEncode(createdClaim), 201);
     });
-    expect((await api.createItem('eggs')).id, 2);
+    final Claim claim = await api.createClaim(
+      occurredAt: DateTime.utc(2026, 11, 20, 6, 15),
+      location: 'N1 Bellville off-ramp',
+      incidentType: 'collision',
+    );
+    expect(claim.reference, 'AS-7K3QXM');
+    expect(claim.status, 'draft');
   });
 
-  test('a problem details answer becomes an ApiException with its title and detail', () async {
-    final api = clientFor(
-      (request) async => http.Response(
+  test('getClaim on an unknown id throws a 404 ApiException', () async {
+    final api = clientFor((request) async {
+      expect(request.method, 'GET');
+      expect(
+        request.url.toString(),
+        'https://api.test:8100/v1/claims/0123456789abcdef0123456789abcdef',
+      );
+      return http.Response(
         jsonEncode({
           'type': 'about:blank',
-          'title': 'Unprocessable Content',
-          'status': 422,
-          'detail': 'the name must be 1 to 200 characters',
+          'title': 'Not Found',
+          'status': 404,
+          'detail': 'claim not found',
         }),
-        422,
+        404,
         headers: {'content-type': 'application/problem+json'},
-      ),
-    );
+      );
+    });
     await expectLater(
-      api.createItem(' '),
-      throwsA(
-        isA<ApiException>()
-            .having((e) => e.status, 'status', 422)
-            .having(
-              (e) => e.detail,
-              'detail',
-              'the name must be 1 to 200 characters',
-            ),
-      ),
+      api.getClaim('0123456789abcdef0123456789abcdef'),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 404)),
     );
   });
 
@@ -73,7 +86,7 @@ void main() {
       (request) async => throw http.ClientException('connection refused'),
     );
     await expectLater(
-      api.listItems(),
+      api.getClaim('0123456789abcdef0123456789abcdef'),
       throwsA(isA<ApiException>().having((e) => e.status, 'status', 0)),
     );
   });
