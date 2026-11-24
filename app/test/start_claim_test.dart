@@ -12,6 +12,7 @@ import './step/the_app_remembers_a_draft_claim.dart';
 import './step/i_tap.dart';
 import './step/the_api_received_no_delete.dart';
 import './step/the_api_cannot_be_reached.dart';
+import './step/the_api_no_longer_has_the_remembered_claim.dart';
 
 void main() {
   group('''Start a claim''', () {
@@ -55,6 +56,15 @@ void main() {
       await iTap(tester, 'Next');
       await iTap(tester, 'Back');
       await iSeeText(tester, 'Step 2 of 5');
+    });
+    testWidgets('''A remembered claim that is gone lets me start a new one''', (
+      tester,
+    ) async {
+      await theAppRemembersADraftClaim(tester, 'AS-7K3QXM');
+      await theApiNoLongerHasTheRememberedClaim(tester);
+      await theAppStarts(tester);
+      await iTap(tester, 'Start a new claim');
+      await iSeeText(tester, 'Step 1 of 5');
     });
   });
 }

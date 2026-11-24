@@ -30,6 +30,10 @@ class _ClaimFlowState extends State<ClaimFlow> {
   final _reportKey = GlobalKey<ReportStepState>();
 
   Claim? _claim;
+
+  /// The id the phone remembers, whether or not the claim has loaded. The app bar offers a new
+  /// claim whenever this is set, so a remembered claim that fails to load can still be replaced.
+  String? _rememberedId;
   int _step = 1;
   String? _loadError;
   bool _loading = true;
@@ -54,6 +58,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
     final prefs = await SharedPreferences.getInstance();
     final id = prefs.getString(claimIdKey);
     if (!mounted) return;
+    setState(() => _rememberedId = id);
     if (id == null) {
       setState(() {
         _loading = false;
@@ -83,6 +88,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
     await prefs.setString(claimIdKey, claim.id);
     if (!mounted) return;
     setState(() {
+      _rememberedId = claim.id;
       _claim = claim;
       _step = 2;
     });
@@ -93,6 +99,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
     await prefs.remove(claimIdKey);
     if (!mounted) return;
     setState(() {
+      _rememberedId = null;
       _claim = null;
       _step = 1;
       _loadError = null;
@@ -122,7 +129,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
       appBar: AppBar(
         title: const Text('Asphalt'),
         actions: [
-          if (_claim != null)
+          if (_rememberedId != null)
             TextButton(
               onPressed: _startNewClaim,
               child: const Text('Start a new claim'),

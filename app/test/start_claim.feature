@@ -32,3 +32,10 @@ Feature: Start a claim
     And I tap {'Next'}
     And I tap {'Back'}
     Then I see {'Step 2 of 5'} text
+
+  Scenario: A remembered claim that is gone lets me start a new one
+    Given the app remembers a draft claim {'AS-7K3QXM'}
+    And the API no longer has the remembered claim
+    When the app starts
+    And I tap {'Start a new claim'}
+    Then I see {'Step 1 of 5'} text
