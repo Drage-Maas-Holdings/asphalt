@@ -28,14 +28,6 @@ class ReviewStep extends StatefulWidget {
 }
 
 class _ReviewStepState extends State<ReviewStep> {
-  /// The statuses as the driver reads them.
-  static const statusLabels = {
-    'draft': 'Draft',
-    'ready': 'Ready for submission',
-    'submitted': 'Submitted',
-    'closed': 'Closed',
-  };
-
   bool _busy = false;
 
   /// Moves the claim to [status] through the API, and shows its refusal when it says no.
@@ -97,7 +89,7 @@ class _ReviewStepState extends State<ReviewStep> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  statusLabels[widget.claim.status] ?? widget.claim.status,
+                  statusLabel(widget.claim.status),
                   style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 16),

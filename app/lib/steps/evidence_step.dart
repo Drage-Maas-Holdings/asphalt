@@ -237,7 +237,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
             return Container(
               width: 72,
               height: 72,
-              color: const Color(0xFFDCE3EE),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
             );
           }
           return Image.memory(
@@ -248,7 +248,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
             errorBuilder: (context, error, stack) => Container(
               width: 72,
               height: 72,
-              color: const Color(0xFFDCE3EE),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
             ),
           );
         },

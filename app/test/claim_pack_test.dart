@@ -79,6 +79,13 @@ void main() {
     },
   );
 
+  test('the PDF embeds the Nunito font', () async {
+    final bytes = await ClaimPack.of(claim)
+        .toPdf([Uint8List.fromList(tinyJpeg)]);
+
+    expect(latin1.decode(bytes), contains('Nunito'));
+  });
+
   test('the PDF has the summary and one page per photograph', () async {
     final bytes = await ClaimPack.of(claim)
         .toPdf([Uint8List.fromList(tinyJpeg), Uint8List.fromList(tinyJpeg)]);

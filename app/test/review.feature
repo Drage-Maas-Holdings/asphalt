@@ -11,7 +11,7 @@ Feature: Review
     Given a complete draft claim
     When I open the review step
     And I tap {'Mark ready'}
-    Then I see {'Ready for submission'} text
+    Then I see {'Ready'} text
     And I don't see {'Add photograph'} on the evidence step
 
   Scenario: Editing a ready claim moves it back to draft
@@ -27,5 +27,6 @@ Feature: Review
   Scenario: A sent claim can be closed
     Given a ready claim
     When I tap {'I sent it'}
-    And I tap {'Mark complete'}
-    Then I see {'Closed'} text
+    Then I see {'Sent'} text
+    When I tap {'Mark complete'}
+    Then I see {'Complete'} text

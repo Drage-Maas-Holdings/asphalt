@@ -20,7 +20,9 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'asphalt',
-      theme: asphaltTheme,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: ThemeMode.system,
       home: ClaimFlow(api: api, device: device),
     );
   }

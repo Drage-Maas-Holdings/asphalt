@@ -212,7 +212,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
                   decoration: BoxDecoration(
                     color: step <= _step
                         ? theme.colorScheme.primary
-                        : Colors.white,
+                        : theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),

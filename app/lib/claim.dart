@@ -155,3 +155,14 @@ String formatClaimDate(DateTime dateTime) {
   final minute = local.minute.toString().padLeft(2, '0');
   return '${local.day} ${_months[local.month - 1]} ${local.year}, $hour:$minute';
 }
+
+const _statusLabels = {
+  'draft': 'Draft',
+  'ready': 'Ready',
+  'submitted': 'Sent',
+  'closed': 'Complete',
+};
+
+/// The API's status as the driver reads it, or the status itself when the app does not
+/// know it.
+String statusLabel(String status) => _statusLabels[status] ?? status;

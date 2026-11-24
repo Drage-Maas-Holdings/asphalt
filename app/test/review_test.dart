@@ -29,7 +29,7 @@ void main() {
       await aCompleteDraftClaim(tester);
       await iOpenTheReviewStep(tester);
       await iTap(tester, 'Mark ready');
-      await iSeeText(tester, 'Ready for submission');
+      await iSeeText(tester, 'Ready');
       await iDontSeeOnTheEvidenceStep(tester, 'Add photograph');
     });
     testWidgets('''Editing a ready claim moves it back to draft''', (
@@ -47,8 +47,9 @@ void main() {
     testWidgets('''A sent claim can be closed''', (tester) async {
       await aReadyClaim(tester);
       await iTap(tester, 'I sent it');
+      await iSeeText(tester, 'Sent');
       await iTap(tester, 'Mark complete');
-      await iSeeText(tester, 'Closed');
+      await iSeeText(tester, 'Complete');
     });
   });
 }
