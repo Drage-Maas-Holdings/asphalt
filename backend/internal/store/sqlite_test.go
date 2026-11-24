@@ -6,63 +6,100 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"asphalt/backend/internal/store"
 	"asphalt/backend/internal/store/storetest"
 )
 
+// accident is the details a claim is created from in this file.
+func accident(t *testing.T) store.Accident {
+	t.Helper()
+	a, err := store.NewAccident(
+		time.Date(2026, 11, 20, 8, 15, 0, 0, time.FixedZone("SAST", 2*60*60)),
+		"N1 Bellville off-ramp", store.IncidentCollision, "",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+
 func TestSQLiteKeepsTheContract(t *testing.T) {
 	storetest.Run(t, func(t *testing.T) store.Store { return opened(t)(store.NewSQLite(context.Background(), tempDB(t))) })
 }
 
-func TestSQLiteKeepsItemsAcrossARestart(t *testing.T) {
+func TestSQLiteKeepsClaimsAcrossARestart(t *testing.T) {
 	ctx := context.Background()
 	path := tempDB(t)
-	first, err := store.NewSQLite(ctx, path)
+	first := opened(t)(store.NewSQLite(ctx, path))
+	claim, err := first.CreateClaim(ctx, accident(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, _ := store.NewItemName("milk")
-	if _, err := first.CreateItem(ctx, name); err != nil {
+	vehicle, err := store.NewVehicle("CA 123-456", "Toyota Corolla")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := first.AddVehicle(ctx, claim.ID, vehicle); err != nil {
+		t.Fatal(err)
+	}
+	driver, err := store.NewPerson(store.RoleDriver, "Sam Dlamini", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := first.AddPerson(ctx, claim.ID, driver); err != nil {
 		t.Fatal(err)
 	}
 	if err := first.Close(); err != nil {
 		t.Fatal(err)
 	}
+
 	second := opened(t)(store.NewSQLite(ctx, path))
-	items, err := second.ListItems(ctx)
+	got, err := second.Claim(ctx, claim.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 1 || items[0].Name != "milk" {
-		t.Fatalf("after reopening got %+v", items)
+	if len(got.Vehicles) != 1 || got.Vehicles[0] != vehicle {
+		t.Fatalf("after reopening vehicles %+v", got.Vehicles)
+	}
+	if len(got.People) != 1 || got.People[0] != driver {
+		t.Fatalf("after reopening people %+v", got.People)
 	}
 }
 
 func TestSQLiteWritesTakeTurnsWithoutLockErrors(t *testing.T) {
 	ctx := context.Background()
 	s := opened(t)(store.NewSQLite(ctx, tempDB(t)))
-	name, _ := store.NewItemName("item")
+	a := accident(t)
 	var wg sync.WaitGroup
 	errs := make(chan error, 50)
+	created := make(chan string, 50)
 	for range 50 {
 		wg.Go(func() {
-			if _, err := s.CreateItem(ctx, name); err != nil {
+			claim, err := s.CreateClaim(ctx, a)
+			if err != nil {
 				errs <- err
+				return
 			}
-			if _, err := s.ListItems(ctx); err != nil {
+			created <- claim.ID
+			if _, err := s.Claim(ctx, claim.ID); err != nil {
 				errs <- err
 			}
 		})
 	}
 	wg.Wait()
 	close(errs)
+	close(created)
 	for err := range errs {
 		t.Error(err)
 	}
-	items, err := s.ListItems(ctx)
-	if err != nil || len(items) != 50 {
-		t.Fatalf("got %d items, %v", len(items), err)
+	count := 0
+	for range created {
+		count++
+	}
+	if count != 50 {
+		t.Fatalf("got %d claims, want 50", count)
 	}
 }
 

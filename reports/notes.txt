@@ -1,0 +1,22 @@
+DEFERRED
+- 24 November 2026 | #1 | Limit the start step's time picker to now, not only the API's 422. | The API still refuses a future time.
+- 24 November 2026 | #1 | Offline scenarios for the parties, evidence and report saves, as the start step has. | The start step's scenario covers the error message.
+- 24 November 2026 | #1 | Make the evidence scenario's refusal text match the API's 415 message. | The scenario tests the fake, not the real text.
+- 24 November 2026 | #1 | Give status, incident type and role their own types, in the API and the app. | Plain strings work; primitives are a later tidy-up.
+- 24 November 2026 | #1 | Move the status list into one `ParseStatus`, and stop repeating the claim key, the Draft check, the error snack bar and the incident labels. | Duplication only.
+- 24 November 2026 | #1 | Name the accident description and person phone in an outcome, or drop them. | Both are optional and unused by the checklist.
+- 24 November 2026 | #1 | Write a photograph's row before its file, so a crash cannot leave an orphan file. | A crash loses one file, never a claim.
+- 24 November 2026 | #1 | Test that a store failure answers 500 with an empty detail. | The handler returns it; no test pins it.
+OUT OF SCOPE
+- 24 November 2026 | #1 | A dashboard with a claim list, search, status filter and resuming drafts. | Not in the first version.
+- 24 November 2026 | #1 | Sign-in, accounts and ownership checks. | Not in the first version.
+- 24 November 2026 | #1 | Saving drafts on the phone and syncing later, including typed text kept after the app is closed. | Not in the first version.
+- 24 November 2026 | #1 | S3-compatible evidence storage. | The file interface leaves room for it later.
+- 24 November 2026 | #1 | Demo data, screenshots, a README architecture diagram and portfolio extras. | Not in the first version.
+- 24 November 2026 | #1 | An OpenAPI specification, a claim activity log and short-lived download links for files. | Not in the first version.
+- 24 November 2026 | #1 | Insurer integrations, automatic submission, automated approval, fraud decisions and payment processing. | Asphalt prepares a claim only.
+- 24 November 2026 | #1 | Any claims-staff or internal insurer workflow. | Asphalt prepares a claim only.
+- 24 November 2026 | #1 | The Dribbble shot's safety check, SOS button and "What happens next" timeline. | They imply features this version does not have.
+- 24 November 2026 | #1 | A dark theme. | Light theme only for this version.
+DECISIONS
+NOTES

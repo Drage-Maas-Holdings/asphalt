@@ -1,0 +1,31 @@
+Feature: Review
+
+  Scenario: The review lists what is missing
+    Given a draft claim missing {'the policy number'}
+    When I open the review step
+    And I tap {'Mark ready'}
+    Then I see {'the policy number'} text
+    And I see {'Draft'} text
+
+  Scenario: A complete claim becomes ready and locked
+    Given a complete draft claim
+    When I open the review step
+    And I tap {'Mark ready'}
+    Then I see {'Ready for submission'} text
+    And I don't see {'Add photograph'} on the evidence step
+
+  Scenario: Editing a ready claim moves it back to draft
+    Given a ready claim
+    When I tap {'Edit again'}
+    Then I see {'Draft'} text
+
+  Scenario: The claim pack goes to the share sheet
+    Given a ready claim named {'AS-7K3QXM'}
+    When I tap {'Make claim pack'}
+    Then the phone shared {'asphalt-AS-7K3QXM.pdf'}
+
+  Scenario: A sent claim can be closed
+    Given a ready claim
+    When I tap {'I sent it'}
+    And I tap {'Mark complete'}
+    Then I see {'Closed'} text
