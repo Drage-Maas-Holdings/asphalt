@@ -15,17 +15,22 @@ import './step/the_api_cannot_be_reached.dart';
 
 void main() {
   group('''Start a claim''', () {
-    testWidgets('''Starting a claim opens step 2 with its reference''',
-        (tester) async {
+    testWidgets('''Starting a claim opens step 2 with its reference''', (
+      tester,
+    ) async {
       await theApiHasNoClaims(tester);
       await theAppStarts(tester);
       await iStartAClaimAtAsA(
-          tester, 'N1 Bellville off-ramp', 'Collision with another vehicle');
+        tester,
+        'N1 Bellville off-ramp',
+        'Collision with another vehicle',
+      );
       await iSeeText(tester, 'AS-7K3QXM');
       await iSeeText(tester, 'Step 2 of 5');
     });
-    testWidgets('''Reopening the app opens the current claim''',
-        (tester) async {
+    testWidgets('''Reopening the app opens the current claim''', (
+      tester,
+    ) async {
       await theAppRemembersADraftClaim(tester, 'AS-7K3QXM');
       await theAppStarts(tester);
       await iSeeText(tester, 'AS-7K3QXM');

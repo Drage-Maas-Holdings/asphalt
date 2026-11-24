@@ -15,8 +15,9 @@ import './step/i_add_the_dashcam_reference.dart';
 
 void main() {
   group('''Evidence''', () {
-    testWidgets('''A photograph from the phone shows on the claim''',
-        (tester) async {
+    testWidgets('''A photograph from the phone shows on the claim''', (
+      tester,
+    ) async {
       await aDraftClaimOnTheEvidenceStep(tester);
       await thePhoneHasAPhotograph(tester);
       await iTap(tester, 'Add photograph');
@@ -25,12 +26,15 @@ void main() {
     testWidgets('''A refused photograph shows the reason''', (tester) async {
       await aDraftClaimOnTheEvidenceStep(tester);
       await theApiRefusesPhotographsWith(
-          tester, 'only JPEG and PNG photographs are accepted');
+        tester,
+        'only JPEG and PNG photographs are accepted',
+      );
       await iTap(tester, 'Add photograph');
       await iSeeThatText(tester);
     });
-    testWidgets('''Witnesses and dashcam references show on the claim''',
-        (tester) async {
+    testWidgets('''Witnesses and dashcam references show on the claim''', (
+      tester,
+    ) async {
       await aDraftClaimOnTheEvidenceStep(tester);
       await iAddTheWitness(tester, 'Lee Naidoo');
       await iAddTheDashcamReference(tester, 'SD card in the glovebox');

@@ -13,8 +13,9 @@ import './step/i_see_text.dart';
 
 void main() {
   group('''Parties''', () {
-    testWidgets('''Added vehicles and people stay after a reopen''',
-        (tester) async {
+    testWidgets('''Added vehicles and people stay after a reopen''', (
+      tester,
+    ) async {
       await theAppRemembersADraftClaim(tester, 'AS-7K3QXM');
       await theAppStarts(tester);
       await iAddTheVehicle(tester, 'CA 123-456');
