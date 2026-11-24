@@ -11,11 +11,15 @@ class ReportStep extends StatefulWidget {
     required this.api,
     required this.claim,
     required this.onClaim,
+    required this.locked,
   });
 
   final ApiClient api;
   final Claim claim;
   final ValueChanged<Claim> onClaim;
+
+  /// A claim outside Draft cannot be edited, so the fields give way to their values.
+  final bool locked;
 
   @override
   ReportStepState createState() => ReportStepState();
@@ -90,13 +94,21 @@ class ReportStepState extends State<ReportStep> {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),
-                TextField(
-                  key: const Key('police-case-field'),
-                  controller: _policeCaseNumber,
-                  decoration: const InputDecoration(
-                    labelText: 'Police case number (optional)',
+                if (widget.locked)
+                  Text(
+                    widget.claim.policeCaseNumber.isEmpty
+                        ? 'No police case number'
+                        : 'Police case number: '
+                              '${widget.claim.policeCaseNumber}',
+                  )
+                else
+                  TextField(
+                    key: const Key('police-case-field'),
+                    controller: _policeCaseNumber,
+                    decoration: const InputDecoration(
+                      labelText: 'Police case number (optional)',
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -113,17 +125,33 @@ class ReportStepState extends State<ReportStep> {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),
-                TextField(
-                  key: const Key('insurer-field'),
-                  controller: _insurer,
-                  decoration: const InputDecoration(labelText: 'Insurer'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('policy-field'),
-                  controller: _policy,
-                  decoration: const InputDecoration(labelText: 'Policy number'),
-                ),
+                if (widget.locked) ...[
+                  Text(
+                    widget.claim.insurerName.isEmpty
+                        ? 'No insurer recorded'
+                        : 'Insurer: ${widget.claim.insurerName}',
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    widget.claim.policyNumber.isEmpty
+                        ? 'No policy number recorded'
+                        : 'Policy number: ${widget.claim.policyNumber}',
+                  ),
+                ] else ...[
+                  TextField(
+                    key: const Key('insurer-field'),
+                    controller: _insurer,
+                    decoration: const InputDecoration(labelText: 'Insurer'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('policy-field'),
+                    controller: _policy,
+                    decoration: const InputDecoration(
+                      labelText: 'Policy number',
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

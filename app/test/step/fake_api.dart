@@ -33,17 +33,24 @@ Map<String, Object?> claimJson({
   String policeCaseNumber = '',
   String insurerName = '',
   String policyNumber = '',
+  List<String>? missing,
+  List<Object?>? vehicles,
+  List<Object?>? people,
+  List<Object?>? dashcamRefs,
+  List<Object?>? photos,
 }) => {
   'id': id,
   'reference': reference,
   'status': status,
-  'missing': [
-    'a vehicle',
-    'a driver',
-    'an accident photograph',
-    "the insurer's name",
-    'the policy number',
-  ],
+  'missing':
+      missing ??
+      [
+        'a vehicle',
+        'a driver',
+        'an accident photograph',
+        "the insurer's name",
+        'the policy number',
+      ],
   'occurred_at': occurredAt,
   'location': location,
   'incident_type': incidentType,
@@ -51,13 +58,46 @@ Map<String, Object?> claimJson({
   'police_case_number': policeCaseNumber,
   'insurer_name': insurerName,
   'policy_number': policyNumber,
-  'vehicles': <Object?>[],
-  'people': <Object?>[],
-  'dashcam_refs': <Object?>[],
-  'photos': <Object?>[],
+  'vehicles': vehicles ?? <Object?>[],
+  'people': people ?? <Object?>[],
+  'dashcam_refs': dashcamRefs ?? <Object?>[],
+  'photos': photos ?? <Object?>[],
   'created_at': '2026-11-20T06:16:00Z',
   'updated_at': '2026-11-20T06:16:00Z',
 };
+
+/// A claim with every detail the API says is required, in the status the step asks for.
+Map<String, Object?> completeClaim({
+  String status = 'draft',
+  String reference = fakeClaimReference,
+}) => claimJson(
+  reference: reference,
+  status: status,
+  missing: const [],
+  insurerName: 'Example Insure',
+  policyNumber: 'POL-0042',
+  vehicles: const [
+    {'registration': 'CA 123-456', 'make_model': 'Toyota Corolla'},
+  ],
+  people: const [
+    {'role': 'driver', 'name': 'Sam Dlamini', 'phone': ''},
+  ],
+  dashcamRefs: const [
+    {'description': 'SD card in the glovebox'},
+  ],
+  photos: const [
+    {
+      'id': 'photo-1',
+      'content_type': 'image/jpeg',
+      'added_at': '2026-11-20T06:16:00Z',
+    },
+    {
+      'id': 'photo-2',
+      'content_type': 'image/jpeg',
+      'added_at': '2026-11-20T06:17:00Z',
+    },
+  ],
+);
 
 /// An API that keeps its claims in memory, as the backend's memory store does, and records
 /// every request it receives. It returns `missing` as the scenario sets it and never works
@@ -153,8 +193,7 @@ class FakeClaimsApi {
           _list(claim, 'photos').add(photo);
           return _answer(claim, 201);
         case 'status':
-          claim['status'] = _body(request)['status'];
-          return _answer(claim, 200);
+          return _move(claim, request);
       }
     }
     if (method == 'GET' && segments.length == 5 && segments[3] == 'photos') {
@@ -203,6 +242,24 @@ class FakeClaimsApi {
     return _answer(claim, 200);
   }
 
+  /// Moves a claim, refusing Ready while the API says something is missing, and any status
+  /// the API does not know, as the backend does.
+  http.Response _move(Map<String, Object?> claim, http.Request request) {
+    final wanted = _body(request)['status'];
+    if (wanted == 'ready' && _list(claim, 'missing').isNotEmpty) {
+      return _problem(
+        409,
+        'Conflict',
+        'This claim is still missing ${_list(claim, 'missing').join(', ')}.',
+      );
+    }
+    if (!const ['draft', 'ready', 'submitted', 'closed'].contains(wanted)) {
+      return _problem(422, 'Unprocessable Entity', 'unknown status');
+    }
+    claim['status'] = wanted;
+    return _answer(claim, 200);
+  }
+
   Map<String, Object?> _body(http.Request request) =>
       jsonDecode(request.body) as Map<String, Object?>;
 
@@ -216,14 +273,18 @@ class FakeClaimsApi {
         headers: {'content-type': 'application/json'},
       );
 
-  http.Response _notFound() => http.Response(
-    jsonEncode({
-      'type': 'about:blank',
-      'title': 'Not Found',
-      'status': 404,
-      'detail': 'no route for that request',
-    }),
-    404,
-    headers: {'content-type': 'application/problem+json'},
-  );
+  http.Response _problem(int status, String title, String detail) =>
+      http.Response(
+        jsonEncode({
+          'type': 'about:blank',
+          'title': title,
+          'status': status,
+          'detail': detail,
+        }),
+        status,
+        headers: {'content-type': 'application/problem+json'},
+      );
+
+  http.Response _notFound() =>
+      _problem(404, 'Not Found', 'no route for that request');
 }

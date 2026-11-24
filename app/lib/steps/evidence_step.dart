@@ -16,12 +16,16 @@ class EvidenceStep extends StatefulWidget {
     required this.device,
     required this.claim,
     required this.onClaim,
+    required this.locked,
   });
 
   final ApiClient api;
   final Device device;
   final Claim claim;
   final ValueChanged<Claim> onClaim;
+
+  /// A claim outside Draft cannot be edited, so the add controls stay hidden.
+  final bool locked;
 
   @override
   State<EvidenceStep> createState() => _EvidenceStepState();
@@ -141,10 +145,11 @@ class _EvidenceStepState extends State<EvidenceStep> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _addingPhoto ? null : _addPhoto,
-                  child: const Text('Add photograph'),
-                ),
+                if (!widget.locked)
+                  FilledButton(
+                    onPressed: _addingPhoto ? null : _addPhoto,
+                    child: const Text('Add photograph'),
+                  ),
               ],
             ),
           ),
@@ -157,17 +162,21 @@ class _EvidenceStepState extends State<EvidenceStep> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Witnesses', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('witness-name-field'),
-                  controller: _witness,
-                  decoration: const InputDecoration(labelText: 'Witness name'),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _addingWitness ? null : _addWitness,
-                  child: const Text('Add witness'),
-                ),
+                if (!widget.locked) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('witness-name-field'),
+                    controller: _witness,
+                    decoration: const InputDecoration(
+                      labelText: 'Witness name',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _addingWitness ? null : _addWitness,
+                    child: const Text('Add witness'),
+                  ),
+                ],
                 for (final witness in witnesses) ...[
                   const SizedBox(height: 16),
                   Text(witness.name, style: theme.textTheme.titleSmall),
@@ -184,19 +193,21 @@ class _EvidenceStepState extends State<EvidenceStep> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Dashcam footage', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('dashcam-field'),
-                  controller: _dashcam,
-                  decoration: const InputDecoration(
-                    labelText: 'Where is the footage kept?',
+                if (!widget.locked) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('dashcam-field'),
+                    controller: _dashcam,
+                    decoration: const InputDecoration(
+                      labelText: 'Where is the footage kept?',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _addingDashcam ? null : _addDashcam,
-                  child: const Text('Add dashcam reference'),
-                ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _addingDashcam ? null : _addDashcam,
+                    child: const Text('Add dashcam reference'),
+                  ),
+                ],
                 for (final ref in widget.claim.dashcamRefs) ...[
                   const SizedBox(height: 16),
                   Text(ref.description, style: theme.textTheme.titleSmall),

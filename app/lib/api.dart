@@ -148,6 +148,19 @@ class ApiClient {
     return response.bodyBytes;
   }
 
+  /// Moves the claim to [status], as `{"status": "ready"}`. The API refuses a change its
+  /// rules do not allow, such as Ready while something is missing.
+  Future<Claim> moveClaim(String id, String status) async {
+    final body = await _send(
+      () => _client.post(
+        baseUrl.resolve('/v1/claims/$id/status'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'status': status}),
+      ),
+    );
+    return Claim.fromJson(body! as Map<String, Object?>);
+  }
+
   void close() => _client.close();
 
   /// Sends a request and turns a failed answer into an [ApiException], leaving a successful

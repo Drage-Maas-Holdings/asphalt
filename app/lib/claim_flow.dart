@@ -7,6 +7,7 @@ import 'device.dart';
 import 'steps/evidence_step.dart';
 import 'steps/parties_step.dart';
 import 'steps/report_step.dart';
+import 'steps/review_step.dart';
 import 'steps/start_step.dart';
 
 /// The five-step claim journey, with Next, Back and the progress bar. It opens the claim the
@@ -35,6 +36,9 @@ class _ClaimFlowState extends State<ClaimFlow> {
 
   /// Step 1 only exists before a claim does, so Back never returns to it.
   int get _firstStep => _claim == null ? 1 : 2;
+
+  /// Only a draft claim can be edited, so the later steps hide their add and edit controls.
+  bool get _locked => _claim != null && _claim!.status != 'draft';
 
   @override
   void initState() {
@@ -103,7 +107,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
   /// Next saves the step through the API first, so a step that is rebuilt on the way back
   /// still shows what the driver entered.
   Future<void> _next() async {
-    if (_step == 4) {
+    if (_step == 4 && !_locked) {
       final saved = await _reportKey.currentState?.save();
       if (!mounted || saved != true) return;
     }
@@ -237,6 +241,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
           api: widget.api,
           claim: claim,
           onClaim: _claimChanged,
+          locked: _locked,
         );
       case 3:
         if (claim == null) return const SizedBox.shrink();
@@ -245,6 +250,7 @@ class _ClaimFlowState extends State<ClaimFlow> {
           device: widget.device,
           claim: claim,
           onClaim: _claimChanged,
+          locked: _locked,
         );
       case 4:
         if (claim == null) return const SizedBox.shrink();
@@ -253,43 +259,16 @@ class _ClaimFlowState extends State<ClaimFlow> {
           api: widget.api,
           claim: claim,
           onClaim: _claimChanged,
+          locked: _locked,
         );
       default:
-        return _StepPlaceholder(
-          title: 'Review',
-          text: 'Check the claim and make its PDF claim pack.',
+        if (claim == null) return const SizedBox.shrink();
+        return ReviewStep(
+          api: widget.api,
+          device: widget.device,
+          claim: claim,
+          onClaim: _claimChanged,
         );
     }
-  }
-}
-
-/// A step the later sub-issues replace with its own screen.
-class _StepPlaceholder extends StatelessWidget {
-  const _StepPlaceholder({required this.title, required this.text});
-
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(text),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }

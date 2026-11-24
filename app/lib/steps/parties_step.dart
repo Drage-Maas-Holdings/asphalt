@@ -11,11 +11,15 @@ class PartiesStep extends StatefulWidget {
     required this.api,
     required this.claim,
     required this.onClaim,
+    required this.locked,
   });
 
   final ApiClient api;
   final Claim claim;
   final ValueChanged<Claim> onClaim;
+
+  /// A claim outside Draft cannot be edited, so the add controls stay hidden.
+  final bool locked;
 
   @override
   State<PartiesStep> createState() => _PartiesStepState();
@@ -121,25 +125,29 @@ class _PartiesStepState extends State<PartiesStep> {
                   'Which vehicles were involved?',
                   style: theme.textTheme.titleMedium,
                 ),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('vehicle-registration-field'),
-                  controller: _registration,
-                  decoration: const InputDecoration(labelText: 'Registration'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('vehicle-make-model-field'),
-                  controller: _makeModel,
-                  decoration: const InputDecoration(
-                    labelText: 'Make and model',
+                if (!widget.locked) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('vehicle-registration-field'),
+                    controller: _registration,
+                    decoration: const InputDecoration(
+                      labelText: 'Registration',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _addingVehicle ? null : _addVehicle,
-                  child: const Text('Add vehicle'),
-                ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('vehicle-make-model-field'),
+                    controller: _makeModel,
+                    decoration: const InputDecoration(
+                      labelText: 'Make and model',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _addingVehicle ? null : _addVehicle,
+                    child: const Text('Add vehicle'),
+                  ),
+                ],
                 for (final vehicle in widget.claim.vehicles) ...[
                   const SizedBox(height: 16),
                   Text(vehicle.registration, style: theme.textTheme.titleSmall),
@@ -160,39 +168,42 @@ class _PartiesStepState extends State<PartiesStep> {
                   'Who was in the accident?',
                   style: theme.textTheme.titleMedium,
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final entry in roles.entries)
-                      ChoiceChip(
-                        label: Text(entry.key),
-                        selected: _role == entry.value,
-                        onSelected: (_) => setState(() => _role = entry.value),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('person-name-field'),
-                  controller: _name,
-                  decoration: const InputDecoration(labelText: 'Name'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('person-phone-field'),
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Phone number (optional)',
+                if (!widget.locked) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final entry in roles.entries)
+                        ChoiceChip(
+                          label: Text(entry.key),
+                          selected: _role == entry.value,
+                          onSelected: (_) =>
+                              setState(() => _role = entry.value),
+                        ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _addingPerson ? null : _addPerson,
-                  child: const Text('Add person'),
-                ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('person-name-field'),
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: 'Name'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('person-phone-field'),
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone number (optional)',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _addingPerson ? null : _addPerson,
+                    child: const Text('Add person'),
+                  ),
+                ],
                 for (final person in widget.claim.people) ...[
                   const SizedBox(height: 16),
                   Text(
