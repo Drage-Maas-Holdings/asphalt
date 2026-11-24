@@ -24,8 +24,8 @@ class ReviewStep extends StatefulWidget {
   final Claim claim;
   final ValueChanged<Claim> onClaim;
 
-  /// The journey gives a draft claim a Back to its policy question. The old flow draws its
-  /// own bar, so it passes none.
+  /// The journey gives a draft claim a Back to its policy question. A finished claim has no
+  /// walk through the screens to return to, so it passes none.
   final VoidCallback? onBack;
 
   @override

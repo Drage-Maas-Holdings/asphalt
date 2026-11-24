@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
-import 'claim_flow.dart';
 import 'config.dart';
 import 'device.dart';
+import 'home.dart';
+import 'remembered_claims.dart';
 import 'theme.dart';
 
 void main() {
@@ -23,7 +24,11 @@ class App extends StatelessWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: ThemeMode.system,
-      home: ClaimFlow(api: api, device: device),
+      home: ClaimsHome(
+        api: api,
+        device: device,
+        remembered: RememberedClaims(),
+      ),
     );
   }
 }

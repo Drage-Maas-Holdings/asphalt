@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../claim.dart';
 import '../device.dart';
+import '../remembered_claims.dart';
 import '../steps/review_step.dart';
 import 'questions.dart';
 import 'screens.dart';
@@ -16,6 +17,7 @@ class ClaimJourney extends StatefulWidget {
     required this.api,
     required this.device,
     this.claim,
+    this.remembered,
   });
 
   final ApiClient api;
@@ -23,6 +25,10 @@ class ClaimJourney extends StatefulWidget {
 
   /// A claim the home opens. A claim that is not a draft opens on the review.
   final Claim? claim;
+
+  /// The home's list, which gains the claim when a new one is created. A journey pumped on
+  /// its own in a widget test leaves it out.
+  final RememberedClaims? remembered;
 
   @override
   State<ClaimJourney> createState() => _ClaimJourneyState();
@@ -212,6 +218,7 @@ class _ClaimJourneyState extends State<ClaimJourney> {
         location: _location.text.trim(),
         incidentType: _incidentType!,
       );
+      await widget.remembered?.add(claim.id);
       if (!mounted) return;
       setState(() {
         _claim = claim;

@@ -72,7 +72,7 @@ The app opens on a home that lists this phone's claims. A claim opens in the jou
 | `lib/api.dart` | `ApiClient`, `ApiException` |
 | `lib/claim.dart` | `Claim` and its parts, read from the API's JSON, and `statusLabel`, the one map from an API status to Draft, Ready, Sent or Complete |
 | `lib/device.dart` | `Device`: pick a photograph (`image_picker`, at most 2048 px) and share a PDF (`printing`). Tests use a fake |
-| `lib/remembered_claims.dart` | `RememberedClaims`: the list of claim ids in `shared_preferences`. It moves the old single `claim_id` into the list, adds an id once and removes one only when the driver asks |
+| `lib/remembered_claims.dart` | `RememberedClaims`: the list of claim ids under `claim_ids` in `shared_preferences`. It moves the old single `claim_id` into the list, adds an id once and removes one only when the driver asks |
 | `lib/home.dart` | `ClaimsHome`: fetches each remembered claim by id, in parallel, and lists them by accident date, newest first |
 | `lib/journey/` | `ClaimJourney`: the question screens, the Back and Next or Skip bar, the "Anyone else?" screens and the section progress bar. `resumeScreen(claim)` finds the screen for the first item in `missing` |
 | `lib/steps/review_step.dart` | The review screen: status, what is missing, the claim pack's summary and the actions that fit the status |
@@ -92,6 +92,10 @@ The questions come in this order: when, where, what happened, then the vehicle (
 - A draft opens at the screen for the first item in `missing`, through one table of the five phrases in the app. An unknown phrase opens the review.
 
 ### Home
+
+The home lists this phone's claims, newest accident first. Each row shows the claim's reference, its accident's place and date, and its status: Draft, Ready, Sent or Complete. The plus button, and the "Start a claim" button on an empty home, open the accident questions. A Draft row has a Continue button that opens the claim at its first missing item. A Ready, Sent or Complete row opens the review.
+
+An empty home says "No claims yet" with a "Start a claim" button.
 
 A remembered claim the API answers 404 for shows "This claim could not be found" with a Remove button. A claim that fails to load for another reason shows "Could not load" with a Retry button. The app never removes an id by itself, because a request that matches no route also answers 404.
 

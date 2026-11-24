@@ -1,0 +1,53 @@
+Feature: Claims home
+
+  Scenario: The home lists claims newest accident first
+    Given the app remembers {'AS-AAAAAA'} with an accident on {'12 November 2026'}
+    And the app remembers {'AS-BBBBBB'} with an accident on {'20 November 2026'}
+    When the app starts
+    Then {'AS-BBBBBB'} is above {'AS-AAAAAA'}
+    And each row shows its place, date and {'Draft'}
+
+  Scenario: An empty phone shows the empty home
+    Given the API has no claims
+    When the app starts
+    Then I see {'No claims yet'} text
+    And I see {'Start a claim'} text
+
+  Scenario: Start a claim adds it to the home
+    Given the API has no claims
+    When the app starts
+    And I tap {'Start a claim'}
+    And I answer the three accident questions
+    And I go back to the home
+    Then I see {'AS-7K3QXM'} text
+
+  Scenario: Continue opens the first missing item
+    Given the app remembers a draft claim missing {"the insurer's name"}
+    When the app starts
+    And I tap {'Continue'}
+    Then I see {'Who is your insurer?'} text
+
+  Scenario: A Ready claim opens its review
+    Given the app remembers a Ready claim {'AS-7K3QXM'}
+    When the app starts
+    And I tap {'AS-7K3QXM'}
+    Then I see {'Make claim pack'} text
+
+  Scenario: A claim the API cannot find stays until Remove
+    Given the app remembers a draft claim {'AS-7K3QXM'}
+    And the API no longer has the remembered claim
+    When the app starts
+    Then I see {'This claim could not be found'} text
+    When the app starts again
+    Then I see {'This claim could not be found'} text
+    When I tap {'Remove'}
+    Then I see {'No claims yet'} text
+
+  Scenario: An unreachable API shows Retry
+    Given the app remembers a draft claim {'AS-7K3QXM'}
+    And the API cannot be reached
+    When the app starts
+    Then I see {'Could not load'} text
+    When the API is back
+    And I tap {'Retry'}
+    Then I see {'AS-7K3QXM'} text
