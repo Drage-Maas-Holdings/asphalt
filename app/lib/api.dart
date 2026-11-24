@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -82,9 +83,78 @@ class ApiClient {
     return Claim.fromJson(body! as Map<String, Object?>);
   }
 
+  Future<Claim> addVehicle(
+    String id, {
+    required String registration,
+    required String makeModel,
+  }) async {
+    final body = await _send(
+      () => _client.post(
+        baseUrl.resolve('/v1/claims/$id/vehicles'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'registration': registration,
+          'make_model': makeModel,
+        }),
+      ),
+    );
+    return Claim.fromJson(body! as Map<String, Object?>);
+  }
+
+  Future<Claim> addPerson(
+    String id, {
+    required String role,
+    required String name,
+    String phone = '',
+  }) async {
+    final body = await _send(
+      () => _client.post(
+        baseUrl.resolve('/v1/claims/$id/people'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'role': role, 'name': name, 'phone': phone}),
+      ),
+    );
+    return Claim.fromJson(body! as Map<String, Object?>);
+  }
+
+  Future<Claim> addDashcamRef(String id, {required String description}) async {
+    final body = await _send(
+      () => _client.post(
+        baseUrl.resolve('/v1/claims/$id/dashcam'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'description': description}),
+      ),
+    );
+    return Claim.fromJson(body! as Map<String, Object?>);
+  }
+
+  /// Uploads a photograph's raw bytes, which the API judges by their first bytes.
+  Future<Claim> addPhoto(String id, Uint8List bytes, String contentType) async {
+    final body = await _send(
+      () => _client.post(
+        baseUrl.resolve('/v1/claims/$id/photos'),
+        headers: {'Content-Type': contentType},
+        body: bytes,
+      ),
+    );
+    return Claim.fromJson(body! as Map<String, Object?>);
+  }
+
+  /// Downloads one photograph of a claim, for the app's thumbnails and the PDF.
+  Future<Uint8List> photoBytes(String id, String photoId) async {
+    final response = await _sendResponse(
+      () => _client.get(baseUrl.resolve('/v1/claims/$id/photos/$photoId')),
+    );
+    return response.bodyBytes;
+  }
+
   void close() => _client.close();
 
-  Future<Object?> _send(Future<http.Response> Function() request) async {
+  /// Sends a request and turns a failed answer into an [ApiException], leaving a successful
+  /// answer's bytes to the caller, which may be JSON or a photograph.
+  Future<http.Response> _sendResponse(
+    Future<http.Response> Function() request,
+  ) async {
     final http.Response response;
     try {
       response = await request().timeout(timeout);
@@ -95,10 +165,10 @@ class ApiClient {
         error.toString(),
       );
     }
-    final decoded = response.body.isEmpty
-        ? null
-        : jsonDecode(utf8.decode(response.bodyBytes));
     if (response.statusCode >= 400) {
+      final decoded = response.body.isEmpty
+          ? null
+          : jsonDecode(utf8.decode(response.bodyBytes));
       final problem = decoded is Map<String, Object?>
           ? decoded
           : const <String, Object?>{};
@@ -108,6 +178,13 @@ class ApiClient {
         problem['detail'] as String?,
       );
     }
-    return decoded;
+    return response;
+  }
+
+  Future<Object?> _send(Future<http.Response> Function() request) async {
+    final response = await _sendResponse(request);
+    return response.body.isEmpty
+        ? null
+        : jsonDecode(utf8.decode(response.bodyBytes));
   }
 }

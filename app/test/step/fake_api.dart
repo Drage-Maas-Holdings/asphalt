@@ -10,6 +10,14 @@ const fakeClaimId = '0123456789abcdef0123456789abcdef';
 /// The reference the fake gives a claim it creates.
 const fakeClaimReference = 'AS-7K3QXM';
 
+/// The bytes of a 1x1 PNG, so a thumbnail of a photograph the fake receives can decode.
+const tinyPng = <int>[
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, //
+  0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84,
+  120, 156, 99, 248, 207, 192, 0, 0, 3, 1, 1, 0, 201, 254, 146, 239, 0, 0, 0,
+  0, 73, 69, 78, 68, 174, 66, 96, 130,
+];
+
 /// The API the scenarios talk to. A Given step sets it up and `the app starts` uses it.
 late FakeClaimsApi fakeApi;
 
@@ -55,17 +63,27 @@ Map<String, Object?> claimJson({
 /// every request it receives. It returns `missing` as the scenario sets it and never works
 /// it out.
 class FakeClaimsApi {
-  FakeClaimsApi({List<Map<String, Object?>>? claims, this.reachable = true})
-    : claims = {
-        for (final claim in claims ?? const <Map<String, Object?>>[])
-          claim['id']! as String: claim,
-      };
+  FakeClaimsApi({
+    List<Map<String, Object?>>? claims,
+    this.reachable = true,
+    this.photoRefusal,
+  }) : claims = {
+         for (final claim in claims ?? const <Map<String, Object?>>[])
+           claim['id']! as String: claim,
+       };
 
   final Map<String, Map<String, Object?>> claims;
   final requests = <http.Request>[];
 
+  /// When set, every photograph upload is refused with this reason, as the API refuses a
+  /// file that is not a JPEG or a PNG.
+  String? photoRefusal;
+
   /// When false, every request fails before it gets an answer, as with no signal.
   bool reachable;
+
+  /// The bytes each photograph was uploaded with, so a thumbnail can download them again.
+  final photoBytes = <String, List<int>>{};
 
   late final ApiClient client = ApiClient(
     Uri.parse('https://api.test:8100'),
@@ -104,7 +122,7 @@ class FakeClaimsApi {
             'phone': body['phone'] ?? '',
           });
           return _answer(claim, 201);
-        case 'dashcam_refs':
+        case 'dashcam':
           final body = _body(request);
           _list(
             claim,
@@ -112,12 +130,26 @@ class FakeClaimsApi {
           ).add({'description': body['description']});
           return _answer(claim, 201);
         case 'photos':
+          final refusal = photoRefusal;
+          if (refusal != null) {
+            return http.Response(
+              jsonEncode({
+                'type': 'about:blank',
+                'title': 'Unsupported Media Type',
+                'status': 415,
+                'detail': refusal,
+              }),
+              415,
+              headers: {'content-type': 'application/problem+json'},
+            );
+          }
           final photo = {
             'id': 'photo-${_list(claim, 'photos').length + 1}',
             'content_type':
                 request.headers['content-type'] ?? 'application/octet-stream',
             'added_at': '2026-11-20T06:16:00Z',
           };
+          photoBytes[photo['id']!] = request.bodyBytes;
           _list(claim, 'photos').add(photo);
           return _answer(claim, 201);
         case 'status':
@@ -130,7 +162,7 @@ class FakeClaimsApi {
         final photo = entry! as Map<String, Object?>;
         if (photo['id'] == segments[4]) {
           return http.Response.bytes(
-            const [1, 2, 3],
+            photoBytes[segments[4]] ?? tinyPng,
             200,
             headers: {'content-type': photo['content_type']! as String},
           );

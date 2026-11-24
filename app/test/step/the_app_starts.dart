@@ -6,6 +6,6 @@ import 'fake_device.dart';
 
 /// Usage: the app starts
 Future<void> theAppStarts(WidgetTester tester) async {
-  await tester.pumpWidget(App(api: fakeApi.client, device: FakeDevice()));
+  await tester.pumpWidget(App(api: fakeApi.client, device: fakeDevice));
   await tester.pumpAndSettle();
 }

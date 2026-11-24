@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -79,6 +80,38 @@ void main() {
       api.getClaim('0123456789abcdef0123456789abcdef'),
       throwsA(isA<ApiException>().having((e) => e.status, 'status', 404)),
     );
+  });
+
+  test('addPhoto sends the bytes with their content type', () async {
+    final api = clientFor((request) async {
+      expect(request.method, 'POST');
+      expect(
+        request.url.toString(),
+        'https://api.test:8100/v1/claims/abc/photos',
+      );
+      expect(request.headers['Content-Type'], 'image/jpeg');
+      expect(request.bodyBytes, [255, 216, 255]);
+      return http.Response(
+        jsonEncode({
+          ...createdClaim,
+          'photos': [
+            {
+              'id': 'photo-1',
+              'content_type': 'image/jpeg',
+              'added_at': '2026-11-20T06:17:00Z',
+            },
+          ],
+        }),
+        201,
+      );
+    });
+    final Claim claim = await api.addPhoto(
+      'abc',
+      Uint8List.fromList([255, 216, 255]),
+      'image/jpeg',
+    );
+    expect(claim.photos, hasLength(1));
+    expect(claim.photos.single.contentType, 'image/jpeg');
   });
 
   test('a request that fails before an answer is status 0', () async {

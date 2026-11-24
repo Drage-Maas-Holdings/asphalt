@@ -4,6 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'claim.dart';
 import 'device.dart';
+import 'steps/evidence_step.dart';
+import 'steps/parties_step.dart';
+import 'steps/report_step.dart';
 import 'steps/start_step.dart';
 
 /// The five-step claim journey, with Next, Back and the progress bar. It opens the claim the
@@ -21,6 +24,9 @@ class ClaimFlow extends StatefulWidget {
 class _ClaimFlowState extends State<ClaimFlow> {
   /// The key the phone remembers the current claim's id under.
   static const claimIdKey = 'claim_id';
+
+  /// The report step saves through the API when Next is tapped, so the flow asks it to.
+  final _reportKey = GlobalKey<ReportStepState>();
 
   Claim? _claim;
   int _step = 1;
@@ -89,7 +95,20 @@ class _ClaimFlowState extends State<ClaimFlow> {
     });
   }
 
-  void _next() => setState(() => _step = (_step + 1).clamp(1, 5));
+  void _claimChanged(Claim claim) {
+    if (!mounted) return;
+    setState(() => _claim = claim);
+  }
+
+  /// Next saves the step through the API first, so a step that is rebuilt on the way back
+  /// still shows what the driver entered.
+  Future<void> _next() async {
+    if (_step == 4) {
+      final saved = await _reportKey.currentState?.save();
+      if (!mounted || saved != true) return;
+    }
+    setState(() => _step = (_step + 1).clamp(1, 5));
+  }
 
   void _back() => setState(() => _step = (_step - 1).clamp(_firstStep, 5));
 
@@ -208,23 +227,32 @@ class _ClaimFlowState extends State<ClaimFlow> {
   }
 
   Widget _stepContent() {
+    final claim = _claim;
     switch (_step) {
       case 1:
         return StartStep(api: widget.api, onStarted: _started);
       case 2:
-        return _StepPlaceholder(
-          title: 'Parties',
-          text: 'The vehicles, drivers and other people in the accident.',
+        if (claim == null) return const SizedBox.shrink();
+        return PartiesStep(
+          api: widget.api,
+          claim: claim,
+          onClaim: _claimChanged,
         );
       case 3:
-        return _StepPlaceholder(
-          title: 'Evidence',
-          text: 'Photographs, witnesses and dashcam references.',
+        if (claim == null) return const SizedBox.shrink();
+        return EvidenceStep(
+          api: widget.api,
+          device: widget.device,
+          claim: claim,
+          onClaim: _claimChanged,
         );
       case 4:
-        return _StepPlaceholder(
-          title: 'Report',
-          text: 'The police case number, insurer and policy number.',
+        if (claim == null) return const SizedBox.shrink();
+        return ReportStep(
+          key: _reportKey,
+          api: widget.api,
+          claim: claim,
+          onClaim: _claimChanged,
         );
       default:
         return _StepPlaceholder(
