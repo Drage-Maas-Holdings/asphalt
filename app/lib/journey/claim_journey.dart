@@ -33,6 +33,11 @@ class _ClaimJourneyState extends State<ClaimJourney> {
   late final TextEditingController _location;
   late DateTime _occurredAt;
   String? _incidentType;
+  final _registration = TextEditingController();
+  final _makeModel = TextEditingController();
+  String? _role;
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
   Claim? _claim;
   bool _saving = false;
 
@@ -48,36 +53,95 @@ class _ClaimJourneyState extends State<ClaimJourney> {
     _location = TextEditingController(text: claim?.location ?? '');
     _incidentType = claim?.incidentType;
     _location.addListener(_answersChanged);
+    _registration.addListener(_answersChanged);
+    _makeModel.addListener(_answersChanged);
+    _name.addListener(_answersChanged);
+    _phone.addListener(_answersChanged);
   }
 
   @override
   void dispose() {
     _location.dispose();
+    _registration.dispose();
+    _makeModel.dispose();
+    _name.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
   void _answersChanged() => setState(() {});
 
   /// Next stays off until the question is answered. The API needs all three accident
-  /// answers, so none of them can be skipped.
+  /// answers, so none of them can be skipped, and a typed registration must get its make
+  /// and model.
   bool get _canNext => switch (_screen) {
     Screen.where => _location.text.trim().isNotEmpty,
     Screen.whatHappened => _incidentType != null,
+    Screen.vehicleMakeModel => _makeModel.text.trim().isNotEmpty,
     _ => true,
+  };
+
+  /// Next reads Skip while the answer is empty, except on the accident questions and the
+  /// make and model, which cannot be skipped.
+  String get _nextLabel => switch (_screen) {
+    Screen.vehicleRegistration =>
+      _registration.text.trim().isEmpty ? 'Skip' : 'Next',
+    Screen.personRole => _role == null ? 'Skip' : 'Next',
+    Screen.personName => _name.text.trim().isEmpty ? 'Skip' : 'Next',
+    Screen.personPhone => _phone.text.trim().isEmpty ? 'Skip' : 'Next',
+    _ => 'Next',
   };
 
   Future<void> _next() async {
     if (_saving || !_canNext) return;
-    // The third accident question is the only one that saves, and only for a new claim.
-    if (_screen == Screen.whatHappened) {
-      if (_claim != null) {
+    switch (_screen) {
+      // The third accident question is the only one that creates the claim, and only for
+      // a new one.
+      case Screen.whatHappened:
+        if (_claim != null) {
+          _go(_screen.next);
+        } else {
+          await _create();
+        }
+      case Screen.vehicleRegistration:
+        if (_registration.text.trim().isEmpty) {
+          _resetVehicle();
+          _go(Screen.moreVehicles);
+        } else {
+          _go(Screen.vehicleMakeModel);
+        }
+      case Screen.vehicleMakeModel:
+        await _saveVehicle();
+      case Screen.personRole:
+        if (_role == null) {
+          _resetPerson();
+          _go(Screen.morePeople);
+        } else {
+          _go(Screen.personName);
+        }
+      case Screen.personName:
+        if (_name.text.trim().isEmpty) {
+          _resetPerson();
+          _go(Screen.morePeople);
+        } else {
+          _go(Screen.personPhone);
+        }
+      case Screen.personPhone:
+        await _savePerson();
+      default:
         _go(_screen.next);
-      } else {
-        await _create();
-      }
-      return;
     }
-    _go(_screen.next);
+  }
+
+  void _resetVehicle() {
+    _registration.clear();
+    _makeModel.clear();
+  }
+
+  void _resetPerson() {
+    _role = null;
+    _name.clear();
+    _phone.clear();
   }
 
   void _go(Screen? screen) {
@@ -85,7 +149,8 @@ class _ClaimJourneyState extends State<ClaimJourney> {
     setState(() => _screen = screen);
   }
 
-  /// Creates the claim and opens its review. A failure keeps the answers on screen.
+  /// Creates the claim and opens the vehicle questions. A failure keeps the answers on
+  /// screen.
   Future<void> _create() async {
     setState(() => _saving = true);
     try {
@@ -97,7 +162,57 @@ class _ClaimJourneyState extends State<ClaimJourney> {
       if (!mounted) return;
       setState(() {
         _claim = claim;
-        _screen = Screen.review;
+        _screen = Screen.vehicleRegistration;
+      });
+    } on ApiException catch (error) {
+      if (mounted) _show(error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Saves the vehicle once its make and model is answered, then asks about another.
+  Future<void> _saveVehicle() async {
+    final claim = _claim;
+    if (claim == null) return;
+    setState(() => _saving = true);
+    try {
+      final updated = await widget.api.addVehicle(
+        claim.id,
+        registration: _registration.text.trim(),
+        makeModel: _makeModel.text.trim(),
+      );
+      if (!mounted) return;
+      _resetVehicle();
+      setState(() {
+        _claim = updated;
+        _screen = Screen.moreVehicles;
+      });
+    } on ApiException catch (error) {
+      if (mounted) _show(error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Saves the person once the phone question is answered, empty phone or not, then asks
+  /// about another.
+  Future<void> _savePerson() async {
+    final claim = _claim;
+    if (claim == null) return;
+    setState(() => _saving = true);
+    try {
+      final updated = await widget.api.addPerson(
+        claim.id,
+        role: _role!,
+        name: _name.text.trim(),
+        phone: _phone.text.trim(),
+      );
+      if (!mounted) return;
+      _resetPerson();
+      setState(() {
+        _claim = updated;
+        _screen = Screen.morePeople;
       });
     } on ApiException catch (error) {
       if (mounted) _show(error);
@@ -186,6 +301,13 @@ class _ClaimJourneyState extends State<ClaimJourney> {
       Screen.when => 'When did it happen?',
       Screen.where => 'Where did it happen?',
       Screen.whatHappened => 'What happened?',
+      Screen.vehicleRegistration => 'What is the registration?',
+      Screen.vehicleMakeModel => 'What is the make and model?',
+      Screen.moreVehicles => 'Any other vehicle?',
+      Screen.personRole => 'What was their role?',
+      Screen.personName => 'What is their name?',
+      Screen.personPhone => 'What is their phone number?',
+      Screen.morePeople => 'Anyone else?',
       _ => '',
     };
     final body = switch (_screen) {
@@ -199,15 +321,59 @@ class _ClaimJourneyState extends State<ClaimJourney> {
         selected: _incidentType,
         onSelected: (value) => setState(() => _incidentType = value),
       ),
+      Screen.vehicleRegistration => TextQuestion(
+        fieldKey: const Key('vehicle-registration-field'),
+        controller: _registration,
+        label: 'Registration',
+      ),
+      Screen.vehicleMakeModel => TextQuestion(
+        fieldKey: const Key('vehicle-make-model-field'),
+        controller: _makeModel,
+        label: 'Make and model',
+      ),
+      Screen.personRole => RoleQuestion(
+        selected: _role,
+        onSelected: (value) => setState(() => _role = value),
+      ),
+      Screen.personName => TextQuestion(
+        fieldKey: const Key('person-name-field'),
+        controller: _name,
+        label: 'Name',
+      ),
+      Screen.personPhone => TextQuestion(
+        fieldKey: const Key('person-phone-field'),
+        controller: _phone,
+        label: 'Phone number (optional)',
+        keyboardType: TextInputType.phone,
+      ),
       _ => const SizedBox.shrink(),
     };
+    // The "Anyone else?" screens put Yes and No in place of Back and Next.
+    final loop = _screen == Screen.moreVehicles || _screen == Screen.morePeople;
     return _QuestionFrame(
       title: title,
-      onBack: _screen.back == null ? null : () => _go(_screen.back),
-      onNext: _next,
-      canNext: _canNext,
+      onBack: loop
+          ? _addAnother
+          : _screen.back == null
+          ? null
+          : () => _go(_screen.back),
+      backLabel: loop ? 'Yes, add one' : 'Back',
+      onNext: loop ? () => _go(_screen.next) : _next,
+      nextLabel: loop ? 'No, continue' : _nextLabel,
+      canNext: loop || _canNext,
       children: [body],
     );
+  }
+
+  /// Yes on an "Anyone else?" screen clears the last item and asks its first question again.
+  void _addAnother() {
+    if (_screen == Screen.moreVehicles) {
+      _resetVehicle();
+      _go(Screen.vehicleRegistration);
+    } else {
+      _resetPerson();
+      _go(Screen.personRole);
+    }
   }
 }
 
@@ -220,6 +386,8 @@ class _QuestionFrame extends StatelessWidget {
     required this.canNext,
     required this.onNext,
     this.onBack,
+    this.backLabel = 'Back',
+    this.nextLabel = 'Next',
   });
 
   final String title;
@@ -227,6 +395,8 @@ class _QuestionFrame extends StatelessWidget {
   final bool canNext;
   final VoidCallback onNext;
   final VoidCallback? onBack;
+  final String backLabel;
+  final String nextLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +423,7 @@ class _QuestionFrame extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: onBack,
-                    child: const Text('Back'),
+                    child: Text(backLabel),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -261,7 +431,7 @@ class _QuestionFrame extends StatelessWidget {
               Expanded(
                 child: FilledButton(
                   onPressed: canNext ? onNext : null,
-                  child: const Text('Next'),
+                  child: Text(nextLabel),
                 ),
               ),
             ],

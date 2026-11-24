@@ -6,9 +6,11 @@ Future<void> backAndNextAreInsideTheVisibleArea(WidgetTester tester) async {
   final screenHeight =
       tester.view.physicalSize.height / tester.view.devicePixelRatio;
   final visibleBottom = screenHeight - tester.view.viewInsets.bottom;
+  // The primary button reads Next, or Skip while the answer is empty; both sit in the bar
+  // beside Back.
   final buttons = [
-    tester.getRect(find.widgetWithText(OutlinedButton, 'Back')),
-    tester.getRect(find.widgetWithText(FilledButton, 'Next')),
+    tester.getRect(find.byType(OutlinedButton)),
+    tester.getRect(find.byType(FilledButton)),
   ];
   for (final rect in buttons) {
     expect(rect.top, greaterThanOrEqualTo(0));

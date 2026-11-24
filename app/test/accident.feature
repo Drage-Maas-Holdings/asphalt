@@ -16,6 +16,11 @@ Feature: Accident questions
     When nothing is typed
     Then Next is off
 
+  Scenario: The third accident question leads to the vehicle
+    Given the API has no claims
+    When I answer where with {'N1 Bellville off-ramp'} and choose {'Hit and run'}
+    Then I see {'What is the registration?'} text
+
   Scenario: No signal keeps what I typed
     Given the API cannot be reached
     When I answer all three questions

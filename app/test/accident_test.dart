@@ -46,6 +46,17 @@ void main() {
       await nothingIsTyped(tester);
       await nextIsOff(tester);
     });
+    testWidgets('''The third accident question leads to the vehicle''', (
+      tester,
+    ) async {
+      await theApiHasNoClaims(tester);
+      await iAnswerWhereWithAndChoose(
+        tester,
+        'N1 Bellville off-ramp',
+        'Hit and run',
+      );
+      await iSeeText(tester, 'What is the registration?');
+    });
     testWidgets('''No signal keeps what I typed''', (tester) async {
       await theApiCannotBeReached(tester);
       await iAnswerAllThreeQuestions(tester);

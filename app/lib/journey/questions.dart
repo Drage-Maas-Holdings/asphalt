@@ -66,6 +66,71 @@ class WhereQuestion extends StatelessWidget {
   }
 }
 
+/// One typed answer, such as a registration or a name.
+class TextQuestion extends StatelessWidget {
+  const TextQuestion({
+    super.key,
+    required this.fieldKey,
+    required this.controller,
+    required this.label,
+    this.keyboardType,
+  });
+
+  final Key fieldKey;
+  final TextEditingController controller;
+  final String label;
+  final TextInputType? keyboardType;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: fieldKey,
+      controller: controller,
+      keyboardType: keyboardType,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
+}
+
+/// The roles a person in the accident can have, as the driver reads them.
+const personRoles = {
+  'Driver': 'driver',
+  'Passenger': 'passenger',
+  'Other party': 'other_party',
+};
+
+/// A person's role, as one big button per role.
+class RoleQuestion extends StatelessWidget {
+  const RoleQuestion({
+    super.key,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String? selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final entry in personRoles.entries)
+          ChoiceChip(
+            label: Text(entry.key),
+            selected: selected == entry.value,
+            onSelected: (_) => onSelected(entry.value),
+          ),
+      ],
+    );
+  }
+}
+
 /// The accident's kind, as one big button per type.
 class WhatHappenedQuestion extends StatelessWidget {
   const WhatHappenedQuestion({

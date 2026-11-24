@@ -43,3 +43,49 @@ Future<void> answerWhenAndWhere(
   await tester.pumpAndSettle();
   await tapNext(tester);
 }
+
+/// Pumps the journey with a draft claim, so the accident answers do not create one.
+Future<void> pumpDraftClaim(WidgetTester tester) async {
+  final claim = claimJson();
+  fakeApi = FakeClaimsApi(claims: [claim]);
+  fakeDevice = FakeDevice();
+  await pumpJourney(tester, claim: Claim.fromJson(claim));
+}
+
+/// Opens a draft claim on the registration question, having answered the accident.
+Future<void> openRegistrationQuestion(WidgetTester tester) async {
+  await pumpDraftClaim(tester);
+  await answerWhenAndWhere(tester);
+  await tester.tap(find.text(journeyIncident));
+  await tester.pumpAndSettle();
+  await tapNext(tester);
+}
+
+/// Types a registration and its make and model, then answers both questions.
+Future<void> answerVehicle(
+  WidgetTester tester, {
+  String registration = 'CA 123-456',
+  String makeModel = 'Toyota Corolla',
+}) async {
+  await tester.enterText(
+    find.byKey(const Key('vehicle-registration-field')),
+    registration,
+  );
+  await tester.pumpAndSettle();
+  await tapNext(tester);
+  await tester.enterText(
+    find.byKey(const Key('vehicle-make-model-field')),
+    makeModel,
+  );
+  await tester.pumpAndSettle();
+  await tapNext(tester);
+}
+
+/// Skips the vehicle questions and says there is nobody else, landing on the role question.
+Future<void> openRoleQuestion(WidgetTester tester) async {
+  await openRegistrationQuestion(tester);
+  await tester.tap(find.text('Skip'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('No, continue'));
+  await tester.pumpAndSettle();
+}
