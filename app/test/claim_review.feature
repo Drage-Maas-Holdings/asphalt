@@ -1,4 +1,4 @@
-Feature: Review
+Feature: Claim review
 
   Scenario: The review lists what is missing
     Given a draft claim missing {'the policy number'}
@@ -12,7 +12,7 @@ Feature: Review
     When I open the review step
     And I tap {'Mark ready'}
     Then I see {'Ready'} text
-    And I don't see {'Add photograph'} on the evidence step
+    And I don't see {'Mark ready'}
 
   Scenario: Editing a ready claim moves it back to draft
     Given a ready claim
@@ -30,3 +30,15 @@ Feature: Review
     Then I see {'Sent'} text
     When I tap {'Mark complete'}
     Then I see {'Complete'} text
+
+  Scenario: A Sent claim shares the pack again
+    Given a sent claim named {'AS-7K3QXM'}
+    When I tap {'Make claim pack'}
+    Then the phone shared {'asphalt-AS-7K3QXM.pdf'}
+    And I don't see {'Back'}
+
+  Scenario: A Complete claim shares the pack again
+    Given a complete claim named {'AS-7K3QXM'}
+    When I tap {'Make claim pack'}
+    Then the phone shared {'asphalt-AS-7K3QXM.pdf'}
+    And I don't see {'Back'}

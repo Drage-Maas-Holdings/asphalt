@@ -1,11 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
-/// Taps Next from the claim's first step until the review step is showing.
+import 'journey.dart';
+
+/// Taps through the accident questions to the review, without saving: the claim already
+/// exists, so the third answer opens its review.
 Future<void> openReviewStep(WidgetTester tester) async {
-  for (var step = 0; step < 3; step++) {
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-  }
+  await answerWhenAndWhere(tester);
+  await tester.tap(find.text(journeyIncident));
+  await tester.pumpAndSettle();
+  await tapNext(tester);
 }
 
 /// Usage: I open the review step

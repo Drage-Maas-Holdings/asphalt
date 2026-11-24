@@ -186,12 +186,24 @@ class _ReviewStepState extends State<ReviewStep> {
       case 'submitted':
         return [
           FilledButton(
+            onPressed: _busy ? null : _sharePack,
+            child: const Text('Make claim pack'),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
             onPressed: _busy ? null : () => _move('closed'),
             child: const Text('Mark complete'),
           ),
         ];
       default:
-        return const [Text('This claim is complete.')];
+        return [
+          FilledButton(
+            onPressed: _busy ? null : _sharePack,
+            child: const Text('Make claim pack'),
+          ),
+          const SizedBox(height: 16),
+          const Text('This claim is complete.'),
+        ];
     }
   }
 }
