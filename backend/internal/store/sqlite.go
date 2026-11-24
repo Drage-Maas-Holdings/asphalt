@@ -117,37 +117,217 @@ func inTx(ctx context.Context, db *sql.DB, work func(*sql.Tx) error) error {
 	return tx.Commit()
 }
 
-// ListItems returns the items, oldest first.
-func (s *SQLite) ListItems(ctx context.Context) ([]Item, error) {
-	rows, err := s.read.QueryContext(ctx, "SELECT id, name, created_at FROM items ORDER BY id")
+// CreateClaim stores a new Draft claim and returns it.
+func (s *SQLite) CreateClaim(ctx context.Context, accident Accident) (Claim, error) {
+	id, reference, err := newClaimIdentity()
+	if err != nil {
+		return Claim{}, err
+	}
+	now := s.now()
+	err = inTx(ctx, s.write, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO claims (id, reference, status, occurred_at, location, incident_type, description,
+			                     police_case_number, insurer_name, policy_number, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, '', '', '', ?, ?)`,
+			id, reference, string(StatusDraft), formatTime(accident.OccurredAt), accident.Location,
+			string(accident.IncidentType), accident.Description, formatTime(now), formatTime(now),
+		)
+		return err
+	})
+	if err != nil {
+		return Claim{}, err
+	}
+	return s.Claim(ctx, id)
+}
+
+// Claim returns the claim with that id.
+func (s *SQLite) Claim(ctx context.Context, id string) (Claim, error) {
+	var claim Claim
+	var status, incident, occurred, created, updated string
+	err := s.read.QueryRowContext(ctx,
+		`SELECT id, reference, status, occurred_at, location, incident_type, description,
+		        police_case_number, insurer_name, policy_number, created_at, updated_at
+		 FROM claims WHERE id = ?`, id,
+	).Scan(
+		&claim.ID, &claim.Reference, &status, &occurred, &claim.Accident.Location, &incident,
+		&claim.Accident.Description, &claim.Report.PoliceCaseNumber, &claim.Report.InsurerName,
+		&claim.Report.PolicyNumber, &created, &updated,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Claim{}, ErrNotFound
+	}
+	if err != nil {
+		return Claim{}, fmt.Errorf("read claim %s: %w", id, err)
+	}
+	claim.Status, claim.Accident.IncidentType = Status(status), IncidentType(incident)
+	for _, field := range []struct {
+		name string
+		text string
+		into *time.Time
+	}{
+		{"occurred_at", occurred, &claim.Accident.OccurredAt},
+		{"created_at", created, &claim.CreatedAt},
+		{"updated_at", updated, &claim.UpdatedAt},
+	} {
+		if *field.into, err = time.Parse(time.RFC3339Nano, field.text); err != nil {
+			return Claim{}, fmt.Errorf("claim %s: %s: %w", id, field.name, err)
+		}
+	}
+	if claim.Vehicles, err = s.vehicles(ctx, id); err != nil {
+		return Claim{}, err
+	}
+	if claim.People, err = s.people(ctx, id); err != nil {
+		return Claim{}, err
+	}
+	if claim.DashcamRefs, err = s.dashcamRefs(ctx, id); err != nil {
+		return Claim{}, err
+	}
+	return claim, nil
+}
+
+func (s *SQLite) vehicles(ctx context.Context, claimID string) ([]Vehicle, error) {
+	rows, err := s.read.QueryContext(ctx,
+		`SELECT registration, make_model FROM vehicles WHERE claim_id = ? ORDER BY position`, claimID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Item{}
+	out := []Vehicle{}
 	for rows.Next() {
-		var item Item
-		var created string
-		if err := rows.Scan(&item.ID, &item.Name, &created); err != nil {
+		var v Vehicle
+		if err := rows.Scan(&v.Registration, &v.MakeModel); err != nil {
 			return nil, err
 		}
-		if item.CreatedAt, err = time.Parse(time.RFC3339Nano, created); err != nil {
-			return nil, fmt.Errorf("item %d: %w", item.ID, err)
-		}
-		items = append(items, item)
+		out = append(out, v)
 	}
-	return items, rows.Err()
+	return out, rows.Err()
 }
 
-// CreateItem stores a new item and returns it.
-func (s *SQLite) CreateItem(ctx context.Context, name ItemName) (Item, error) {
-	item := Item{Name: name.String(), CreatedAt: s.now()}
-	err := s.write.QueryRowContext(ctx,
-		"INSERT INTO items (name, created_at) VALUES (?, ?) RETURNING id",
-		item.Name, item.CreatedAt.Format(time.RFC3339Nano),
-	).Scan(&item.ID)
-	return item, err
+func (s *SQLite) people(ctx context.Context, claimID string) ([]Person, error) {
+	rows, err := s.read.QueryContext(ctx,
+		`SELECT role, name, phone FROM people WHERE claim_id = ? ORDER BY position`, claimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Person{}
+	for rows.Next() {
+		var p Person
+		var role string
+		if err := rows.Scan(&role, &p.Name, &p.Phone); err != nil {
+			return nil, err
+		}
+		p.Role = Role(role)
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
+
+func (s *SQLite) dashcamRefs(ctx context.Context, claimID string) ([]DashcamRef, error) {
+	rows, err := s.read.QueryContext(ctx,
+		`SELECT description FROM dashcam_refs WHERE claim_id = ? ORDER BY position`, claimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []DashcamRef{}
+	for rows.Next() {
+		var ref DashcamRef
+		if err := rows.Scan(&ref.Description); err != nil {
+			return nil, err
+		}
+		out = append(out, ref)
+	}
+	return out, rows.Err()
+}
+
+// UpdateClaim replaces the accident and report details of a claim.
+func (s *SQLite) UpdateClaim(ctx context.Context, id string, accident Accident, report ReportDetails) (Claim, error) {
+	err := inTx(ctx, s.write, func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx,
+			`UPDATE claims SET occurred_at = ?, location = ?, incident_type = ?, description = ?,
+			                  police_case_number = ?, insurer_name = ?, policy_number = ?, updated_at = ?
+			 WHERE id = ?`,
+			formatTime(accident.OccurredAt), accident.Location, string(accident.IncidentType),
+			accident.Description, report.PoliceCaseNumber, report.InsurerName, report.PolicyNumber,
+			formatTime(s.now()), id,
+		)
+		if err != nil {
+			return err
+		}
+		if changed, err := result.RowsAffected(); err != nil {
+			return err
+		} else if changed == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
+	if err != nil {
+		return Claim{}, err
+	}
+	return s.Claim(ctx, id)
+}
+
+// AddVehicle appends a vehicle to a claim.
+func (s *SQLite) AddVehicle(ctx context.Context, id string, vehicle Vehicle) (Claim, error) {
+	err := s.addChild(ctx, "vehicles", id,
+		"INSERT INTO vehicles (claim_id, position, registration, make_model) VALUES (?, ?, ?, ?)",
+		vehicle.Registration, vehicle.MakeModel)
+	if err != nil {
+		return Claim{}, err
+	}
+	return s.Claim(ctx, id)
+}
+
+// AddPerson appends a person to a claim.
+func (s *SQLite) AddPerson(ctx context.Context, id string, person Person) (Claim, error) {
+	err := s.addChild(ctx, "people", id,
+		"INSERT INTO people (claim_id, position, role, name, phone) VALUES (?, ?, ?, ?, ?)",
+		string(person.Role), person.Name, person.Phone)
+	if err != nil {
+		return Claim{}, err
+	}
+	return s.Claim(ctx, id)
+}
+
+// AddDashcamRef appends a dashcam reference to a claim.
+func (s *SQLite) AddDashcamRef(ctx context.Context, id string, ref DashcamRef) (Claim, error) {
+	err := s.addChild(ctx, "dashcam_refs", id,
+		"INSERT INTO dashcam_refs (claim_id, position, description) VALUES (?, ?, ?)",
+		ref.Description)
+	if err != nil {
+		return Claim{}, err
+	}
+	return s.Claim(ctx, id)
+}
+
+// addChild appends one row to a claim's child table at the next position, in one write
+// transaction.
+func (s *SQLite) addChild(ctx context.Context, table, claimID, insert string, values ...any) error {
+	return inTx(ctx, s.write, func(tx *sql.Tx) error {
+		var exists int
+		err := tx.QueryRowContext(ctx, `SELECT 1 FROM claims WHERE id = ?`, claimID).Scan(&exists)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		var position int
+		if err := tx.QueryRowContext(ctx,
+			fmt.Sprintf(`SELECT COALESCE(MAX(position), 0) + 1 FROM %s WHERE claim_id = ?`, table),
+			claimID,
+		).Scan(&position); err != nil {
+			return err
+		}
+		args := append([]any{claimID, position}, values...)
+		_, err = tx.ExecContext(ctx, insert, args...)
+		return err
+	})
+}
+
+// formatTime writes a time as RFC 3339 text in UTC.
+func formatTime(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
 
 // Ping reports whether both pools can reach the file.
 func (s *SQLite) Ping(ctx context.Context) error {

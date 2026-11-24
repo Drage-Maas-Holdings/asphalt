@@ -4,49 +4,192 @@ package storetest
 
 import (
 	"context"
+	"errors"
+	"regexp"
 	"testing"
+	"time"
 
 	"asphalt/backend/internal/store"
 )
+
+var (
+	idPattern        = regexp.MustCompile(`^[0-9a-f]{32}$`)
+	referencePattern = regexp.MustCompile(`^AS-[0-9A-Z]{6}$`)
+)
+
+// accident is the details every test creates a claim from.
+func accident(t *testing.T) store.Accident {
+	t.Helper()
+	a, err := store.NewAccident(
+		time.Date(2026, 11, 20, 8, 15, 0, 0, time.FixedZone("SAST", 2*60*60)),
+		"N1 Bellville off-ramp", store.IncidentCollision, "",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
 
 // Run runs every contract test against stores made by fresh.
 func Run(t *testing.T, fresh func(t *testing.T) store.Store) {
 	t.Helper()
 	ctx := context.Background()
 
-	t.Run("a new store lists no items", func(t *testing.T) {
-		items, err := fresh(t).ListItems(ctx)
+	t.Run("a created claim reads back as a draft with an id and reference", func(t *testing.T) {
+		s := fresh(t)
+		want := accident(t)
+		created, err := s.CreateClaim(ctx, want)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(items) != 0 {
-			t.Fatalf("got %d items, want 0", len(items))
+		got, err := s.Claim(ctx, created.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Status != store.StatusDraft {
+			t.Fatalf("status %q, want draft", got.Status)
+		}
+		if !got.Accident.OccurredAt.Equal(want.OccurredAt) ||
+			got.Accident.Location != want.Location ||
+			got.Accident.IncidentType != want.IncidentType {
+			t.Fatalf("accident %+v, want %+v", got.Accident, want)
+		}
+		if !idPattern.MatchString(got.ID) {
+			t.Fatalf("id %q, want 32 hex characters", got.ID)
+		}
+		if !referencePattern.MatchString(got.Reference) {
+			t.Fatalf("reference %q, want AS- and 6 characters of 0-9 and A-Z", got.Reference)
+		}
+		second, err := s.CreateClaim(ctx, want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if second.ID == got.ID {
+			t.Fatal("two claims share an id")
 		}
 	})
 
-	t.Run("created items list oldest first with distinct ids", func(t *testing.T) {
+	t.Run("parties and dashcam references read back in order", func(t *testing.T) {
 		s := fresh(t)
-		for _, raw := range []string{"first", "second"} {
-			name, err := store.NewItemName(raw)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := s.CreateItem(ctx, name); err != nil {
-				t.Fatal(err)
-			}
-		}
-		items, err := s.ListItems(ctx)
+		created, err := s.CreateClaim(ctx, accident(t))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(items) != 2 || items[0].Name != "first" || items[1].Name != "second" {
-			t.Fatalf("got %+v", items)
+		vehicle, err := store.NewVehicle("CA 123-456", "Toyota Corolla")
+		if err != nil {
+			t.Fatal(err)
 		}
-		if items[0].ID == items[1].ID {
-			t.Fatal("two items share an id")
+		got, err := s.AddVehicle(ctx, created.ID, vehicle)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if items[0].CreatedAt.IsZero() {
-			t.Fatal("an item has no creation time")
+		if len(got.Vehicles) != 1 || got.Vehicles[0] != vehicle {
+			t.Fatalf("after adding a vehicle got %+v", got.Vehicles)
+		}
+		want := []struct {
+			role store.Role
+			name string
+		}{
+			{store.RoleDriver, "Sam Dlamini"},
+			{store.RolePassenger, "Alex Botha"},
+			{store.RoleOtherParty, "Chris Naidoo"},
+			{store.RoleWitness, "Lee Naidoo"},
+		}
+		for _, w := range want {
+			person, err := store.NewPerson(w.role, w.name, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, err = s.AddPerson(ctx, created.ID, person); err != nil {
+				t.Fatal(err)
+			}
+		}
+		ref, err := store.NewDashcamRef("SD card in the glovebox")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.AddDashcamRef(ctx, created.ID, ref); err != nil {
+			t.Fatal(err)
+		}
+
+		got, err = s.Claim(ctx, created.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Vehicles) != 1 || got.Vehicles[0] != vehicle {
+			t.Fatalf("vehicles %+v", got.Vehicles)
+		}
+		if len(got.People) != len(want) {
+			t.Fatalf("got %d people, want %d: %+v", len(got.People), len(want), got.People)
+		}
+		for i, w := range want {
+			if got.People[i].Role != w.role || got.People[i].Name != w.name {
+				t.Fatalf("person %d is %+v, want %s %s", i, got.People[i], w.role, w.name)
+			}
+		}
+		if len(got.DashcamRefs) != 1 || got.DashcamRefs[0] != ref {
+			t.Fatalf("dashcam refs %+v", got.DashcamRefs)
+		}
+	})
+
+	t.Run("updated report details read back", func(t *testing.T) {
+		s := fresh(t)
+		created, err := s.CreateClaim(ctx, accident(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := store.ReportDetails{
+			PoliceCaseNumber: "CAS 123/11/2026",
+			InsurerName:      "Example Insure",
+			PolicyNumber:     "POL-0042",
+		}
+		if _, err := s.UpdateClaim(ctx, created.ID, created.Accident, want); err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.Claim(ctx, created.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Report != want {
+			t.Fatalf("report %+v, want %+v", got.Report, want)
+		}
+		if !got.Accident.OccurredAt.Equal(created.Accident.OccurredAt) ||
+			got.Accident.Location != created.Accident.Location {
+			t.Fatalf("the accident details changed: %+v", got.Accident)
+		}
+	})
+
+	t.Run("an unknown claim id is not found", func(t *testing.T) {
+		s := fresh(t)
+		const id = "0123456789abcdef0123456789abcdef"
+		vehicle, err := store.NewVehicle("CA 123-456", "Toyota Corolla")
+		if err != nil {
+			t.Fatal(err)
+		}
+		person, err := store.NewPerson(store.RoleDriver, "Sam Dlamini", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ref, err := store.NewDashcamRef("SD card in the glovebox")
+		if err != nil {
+			t.Fatal(err)
+		}
+		checks := []struct {
+			name string
+			call func() (store.Claim, error)
+		}{
+			{"read", func() (store.Claim, error) { return s.Claim(ctx, id) }},
+			{"update", func() (store.Claim, error) {
+				return s.UpdateClaim(ctx, id, accident(t), store.ReportDetails{})
+			}},
+			{"add a vehicle", func() (store.Claim, error) { return s.AddVehicle(ctx, id, vehicle) }},
+			{"add a person", func() (store.Claim, error) { return s.AddPerson(ctx, id, person) }},
+			{"add a dashcam reference", func() (store.Claim, error) { return s.AddDashcamRef(ctx, id, ref) }},
+		}
+		for _, check := range checks {
+			if _, err := check.call(); !errors.Is(err, store.ErrNotFound) {
+				t.Errorf("%s gave %v, want ErrNotFound", check.name, err)
+			}
 		}
 	})
 
