@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../claim.dart';
+import '../journey/packed_rows.dart';
 import '../journey/step_frame.dart';
 import '../journey/steps.dart';
 
@@ -204,7 +205,7 @@ class _IncidentStepState extends State<IncidentStep> {
           const SizedBox(height: 20),
           Text('What happened?', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          Wrap(
+          PackedRows(
             spacing: 8,
             runSpacing: 8,
             children: [

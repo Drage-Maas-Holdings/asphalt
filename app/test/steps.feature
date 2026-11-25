@@ -60,6 +60,16 @@ Feature: Claim steps
     And I see {'Choose what happened'} text
     And the API received no request
 
+  Scenario Outline: The incident pills fill each row
+    Given a new journey at text scale <scale> on a 360 x 640 screen
+    Then I see the five pills
+    And no pill fits in the space left in an earlier row
+
+    Examples:
+      | scale |
+      | 1.0   |
+      | 2.0   |
+
   Scenario: Step 1 creates the claim once and then updates it
     Given the API has no claims
     And a new journey

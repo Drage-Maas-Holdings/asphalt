@@ -23,6 +23,9 @@ import './step/the_step_has_a_scroll_view.dart';
 import './step/a_complete_draft_claim_on_step.dart';
 import './step/the_saved_line_is.dart';
 import './step/the_api_received_no_request.dart';
+import './step/a_new_journey_at_text_scale_on_a360_x640_screen.dart';
+import './step/i_see_the_five_pills.dart';
+import './step/no_pill_fits_in_the_space_left_in_an_earlier_row.dart';
 import './step/the_api_received_one_claim_creation.dart';
 import './step/the_api_received_one_update_with_location.dart';
 
@@ -105,6 +108,16 @@ void main() {
       await iSeeText(tester, 'Enter the location');
       await iSeeText(tester, 'Choose what happened');
       await theApiReceivedNoRequest(tester);
+    });
+    testWidgets('''The incident pills fill each row (1.0)''', (tester) async {
+      await aNewJourneyAtTextScaleOnA360X640Screen(tester, 1.0);
+      await iSeeTheFivePills(tester);
+      await noPillFitsInTheSpaceLeftInAnEarlierRow(tester);
+    });
+    testWidgets('''The incident pills fill each row (2.0)''', (tester) async {
+      await aNewJourneyAtTextScaleOnA360X640Screen(tester, 2.0);
+      await iSeeTheFivePills(tester);
+      await noPillFitsInTheSpaceLeftInAnEarlierRow(tester);
     });
     testWidgets('''Step 1 creates the claim once and then updates it''', (
       tester,
