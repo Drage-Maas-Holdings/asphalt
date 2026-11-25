@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:printing/printing.dart';
 
 /// A photograph the driver picked, with the type the API judges it by.
@@ -11,14 +14,38 @@ class PickedPhoto {
   final String contentType;
 }
 
-/// The phone's photograph picker and share sheet, behind a seam so the tests can fake them.
+/// Why the phone cannot say where it is.
+enum LocationProblem {
+  /// The driver refused the app location access.
+  refused,
+
+  /// Location is switched off on the phone.
+  off,
+}
+
+/// The phone could not say where it is, and [problem] says why.
+class LocationUnavailable implements Exception {
+  const LocationUnavailable(this.problem);
+
+  final LocationProblem problem;
+}
+
+/// The phone's photograph picker, location and share sheet, behind a seam so the tests can
+/// fake them.
 abstract class Device {
   Future<PickedPhoto?> pickPhoto();
 
   Future<void> sharePdf(Uint8List bytes, String filename);
+
+  /// Where the phone is now, or [LocationUnavailable] when it cannot say.
+  Future<LatLng> locate();
+
+  /// The address of [point], or null when the geocoder finds none.
+  Future<String?> addressAt(LatLng point);
 }
 
-/// The real device: image_picker for photographs and the phone's share sheet for the PDF.
+/// The real device: image_picker for photographs, geolocator for the position, Android's
+/// geocoder for addresses, and the phone's share sheet for the PDF.
 class PhoneDevice implements Device {
   final _picker = ImagePicker();
 
@@ -41,4 +68,38 @@ class PhoneDevice implements Device {
   @override
   Future<void> sharePdf(Uint8List bytes, String filename) =>
       Printing.sharePdf(bytes: bytes, filename: filename);
+
+  @override
+  Future<LatLng> locate() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw const LocationUnavailable(LocationProblem.off);
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      throw const LocationUnavailable(LocationProblem.refused);
+    }
+    final position = await Geolocator.getCurrentPosition();
+    return LatLng(position.latitude, position.longitude);
+  }
+
+  @override
+  Future<String?> addressAt(LatLng point) async {
+    final placemarks = await Geocoding().placemarkFromCoordinates(
+      point.latitude,
+      point.longitude,
+    );
+    if (placemarks.isEmpty) return null;
+    final placemark = placemarks.first;
+    final parts = [
+      placemark.street,
+      placemark.subLocality,
+      placemark.locality,
+    ].whereType<String>().where((part) => part.trim().isNotEmpty).toList();
+    if (parts.isEmpty) return null;
+    return parts.join(', ');
+  }
 }

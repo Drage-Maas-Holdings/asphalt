@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:asphalt/device.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'fake_api.dart';
 
@@ -21,6 +22,18 @@ class FakeDevice implements Device {
   Uint8List? shared;
   String? sharedName;
 
+  /// Where the phone is, unless [locationProblem] is set.
+  LatLng position = const LatLng(-26.1450, 28.0410);
+
+  /// The address every lookup finds. Null means the geocoder finds none.
+  String? address;
+
+  /// When set, the phone cannot say where it is.
+  LocationProblem? locationProblem;
+
+  /// Every point the app asked the geocoder about, in order.
+  final askedPoints = <LatLng>[];
+
   /// How many times the picker was opened.
   int pickCount = 0;
 
@@ -39,5 +52,18 @@ class FakeDevice implements Device {
   Future<void> sharePdf(Uint8List bytes, String filename) async {
     shared = bytes;
     sharedName = filename;
+  }
+
+  @override
+  Future<LatLng> locate() async {
+    final problem = locationProblem;
+    if (problem != null) throw LocationUnavailable(problem);
+    return position;
+  }
+
+  @override
+  Future<String?> addressAt(LatLng point) async {
+    askedPoints.add(point);
+    return address;
   }
 }

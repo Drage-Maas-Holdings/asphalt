@@ -1,10 +1,14 @@
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../claim.dart';
+import '../device.dart';
+import '../journey/map_picker.dart';
 import '../journey/packed_rows.dart';
 import '../journey/step_frame.dart';
 import '../journey/steps.dart';
+import '../location.dart';
 
 /// The incident types the API knows, as the driver reads them.
 const incidentTypes = {
@@ -24,6 +28,7 @@ class IncidentStep extends StatefulWidget {
     required this.claim,
     required this.saved,
     required this.api,
+    required this.device,
     required this.save,
     required this.onBack,
     required this.onNext,
@@ -32,6 +37,7 @@ class IncidentStep extends StatefulWidget {
   final Claim? claim;
   final bool saved;
   final ApiClient api;
+  final Device device;
   final SaveClaim save;
   final VoidCallback onBack;
   final VoidCallback onNext;
@@ -46,6 +52,7 @@ class _IncidentStepState extends State<IncidentStep> {
   late final TextEditingController _location;
   String? _incidentType;
   bool _showErrors = false;
+  bool _locating = false;
 
   @override
   void initState() {
@@ -92,6 +99,47 @@ class _IncidentStepState extends State<IncidentStep> {
       _time != null &&
       _location.text.trim().isNotEmpty &&
       _incidentType != null;
+
+  /// Fills the location field with the address of where the phone is, or says why it cannot
+  /// and leaves the field as it was.
+  Future<void> _useMyLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      final point = await widget.device.locate();
+      await _fillFrom(point);
+    } on LocationUnavailable catch (error) {
+      if (!mounted) return;
+      final message = error.problem == LocationProblem.refused
+          ? locationRefusedMessage
+          : locationOffMessage;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  /// Opens the map picker and fills the location field with the place the pin chose.
+  Future<void> _chooseOnMap() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      final point = await Navigator.of(context).push<LatLng>(
+        MaterialPageRoute(builder: (_) => MapPicker(device: widget.device)),
+      );
+      if (point == null) return;
+      await _fillFrom(point);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _fillFrom(LatLng point) async {
+    final text = await placeText(widget.device, point);
+    if (!mounted) return;
+    _location.text = text;
+  }
 
   /// Saves the four required answers, creating the claim the first time and replacing its
   /// accident details after that, then opens step 2.
@@ -201,6 +249,23 @@ class _IncidentStepState extends State<IncidentStep> {
                   ? 'Enter the location'
                   : null,
             ),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _locating ? null : _useMyLocation,
+                icon: const Icon(Icons.my_location),
+                label: const Text('Use my location'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _locating ? null : _chooseOnMap,
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Choose on map'),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
           Text('What happened?', style: theme.textTheme.titleMedium),
