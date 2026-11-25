@@ -80,16 +80,17 @@ class StepFrame extends StatelessWidget {
         SizedBox(
           height: 64,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.fromLTRB(10, 0, 24, 0),
             child: Row(
               children: [
+                // 48 px tap target, 18 px chevron. The target reaches into the
+                // side padding so the title starts about 58 px from the edge.
                 IconButton(
                   key: const Key('header-back'),
                   tooltip: 'Back',
                   onPressed: onBack,
                   icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                 ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
