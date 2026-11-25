@@ -11,6 +11,8 @@ import './step/i_see_with_and.dart';
 import './step/the_api_refuses_photographs_with.dart';
 import './step/i_see_that_text.dart';
 import './step/i_see_text.dart';
+import './step/the_photo_picker_has_not_answered_yet.dart';
+import './step/the_picker_was_opened_once.dart';
 
 void main() {
   group('''Photographs''', () {
@@ -49,5 +51,15 @@ void main() {
       await iTap(tester, 'No, continue');
       await iSeeText(tester, "What is the witness's name?");
     });
+    testWidgets(
+      '''A second tap while the picker is open opens no second picker''',
+      (tester) async {
+        await thePhotographQuestion(tester);
+        await thePhotoPickerHasNotAnsweredYet(tester);
+        await iTap(tester, 'Add photograph');
+        await iTap(tester, 'Add photograph');
+        await thePickerWasOpenedOnce(tester);
+      },
+    );
   });
 }

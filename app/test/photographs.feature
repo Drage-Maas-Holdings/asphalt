@@ -19,3 +19,10 @@ Feature: Photographs
     Then I see {'Any more photographs?'} with {'Yes, add one'} and {'No, continue'}
     When I tap {'No, continue'}
     Then I see {"What is the witness's name?"} text
+
+  Scenario: A second tap while the picker is open opens no second picker
+    Given the photograph question
+    And the photo picker has not answered yet
+    When I tap {'Add photograph'}
+    And I tap {'Add photograph'}
+    Then the picker was opened once

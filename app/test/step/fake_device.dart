@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:asphalt/device.dart';
@@ -20,8 +21,19 @@ class FakeDevice implements Device {
   Uint8List? shared;
   String? sharedName;
 
+  /// How many times the picker was opened.
+  int pickCount = 0;
+
+  /// When set, the picker waits for this answer instead of giving `photo` at once.
+  Completer<PickedPhoto?>? pickGate;
+
   @override
-  Future<PickedPhoto?> pickPhoto() async => photo;
+  Future<PickedPhoto?> pickPhoto() async {
+    pickCount++;
+    final gate = pickGate;
+    if (gate != null) return gate.future;
+    return photo;
+  }
 
   @override
   Future<void> sharePdf(Uint8List bytes, String filename) async {

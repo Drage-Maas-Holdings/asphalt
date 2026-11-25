@@ -284,11 +284,11 @@ class _ClaimJourneyState extends State<ClaimJourney> {
   /// Picks a photograph and saves it at once, then asks whether there are more.
   Future<void> _addPhoto() async {
     if (_addingPhoto) return;
-    final photo = await widget.device.pickPhoto();
-    final claim = _claim;
-    if (photo == null || !mounted || claim == null) return;
     setState(() => _addingPhoto = true);
     try {
+      final photo = await widget.device.pickPhoto();
+      final claim = _claim;
+      if (photo == null || !mounted || claim == null) return;
       final updated = await widget.api.addPhoto(
         claim.id,
         photo.bytes,
