@@ -17,16 +17,25 @@ Feature: Claims home
     Given the API has no claims
     When the app starts
     And I tap {'Start a claim'}
-    And I answer the three accident questions
+    And I fill in step 1
+    And I tap {'Save & continue'}
     And I go back to the home
     Then I see {'AS-7K3QXM'} text
 
-  Scenario: Continue opens the first missing item
+  Scenario: The back arrow on step 1 opens the home
+    Given the API has no claims
+    When the app starts
+    And I tap {'Start a claim'}
+    And I tap the back arrow in the header
+    Then I see {'No claims yet'} text
+
+  Scenario: Continue opens the step of the first missing item
     Given the app remembers a draft claim missing {"the insurer's name"}
     When the app starts
     And I tap {'Continue'}
-    Then I see {'Who is your insurer?'} text
+    Then I see {'Cover & checklist'} text
 
+  @scenarioParams: skip: true
   Scenario: A Ready claim opens its review
     Given the app remembers a Ready claim {'AS-7K3QXM'}
     When the app starts

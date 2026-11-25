@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The one blue seed colour both schemes come from.
-const _seedColor = Color(0xFF2F6BE4);
+/// The one teal seed colour both schemes come from.
+const _seedColor = Color(0xFF087A64);
 
 /// The app's light Material 3 scheme, in the system font.
 final lightTheme = ThemeData(
