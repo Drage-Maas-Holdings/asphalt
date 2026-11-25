@@ -106,14 +106,25 @@ class _ItemFormState extends State<ItemForm> {
         padding: const EdgeInsets.all(20),
         children: [
           for (final field in widget.fields) ...[
+            Text(
+              field.label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 7),
             if (field.choices.isEmpty)
               TextField(
                 key: field.key,
                 controller: _text[field.label],
                 keyboardType: field.keyboardType,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
                 decoration: InputDecoration(
-                  labelText: field.label,
-                  border: const OutlineInputBorder(),
                   errorText:
                       _showErrors && field.required && _valueOf(field).isEmpty
                       ? 'Required'
@@ -121,8 +132,6 @@ class _ItemFormState extends State<ItemForm> {
                 ),
               )
             else ...[
-              Text(field.label, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
               Wrap(
                 key: field.key,
                 spacing: 8,

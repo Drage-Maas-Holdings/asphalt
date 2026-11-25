@@ -191,6 +191,12 @@ TextStyle? _stepLabel(ThemeData theme) => theme.textTheme.labelSmall?.copyWith(
   color: theme.colorScheme.onSurfaceVariant,
 );
 
+/// The intro line under a step's heading, in the muted text colour.
+TextStyle introStyle(BuildContext context) => TextStyle(
+  fontSize: 14,
+  color: Theme.of(context).colorScheme.onSurfaceVariant,
+);
+
 /// A button label with a trailing chevron, for the action bar's filled button.
 class ActionLabel extends StatelessWidget {
   const ActionLabel(this.text, {super.key});

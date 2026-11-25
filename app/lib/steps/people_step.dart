@@ -128,28 +128,38 @@ class PeopleStep extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Add each vehicle and person connected to the incident.'),
+          Text(
+            'Add each vehicle and person connected to the incident.',
+            style: introStyle(context),
+          ),
+          const SizedBox(height: 14),
           if (claim != null) ...[
             for (final (index, vehicle) in claim.vehicles.indexed)
               _VehicleCard(vehicle: vehicle, first: index == 0),
             for (final person in claim.people)
               if (person.role != 'witness') _PersonCard(person: person),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 2),
           OutlinedButton.icon(
             onPressed: claim == null ? null : () => _add(context, claim),
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add, size: 18),
             label: const Text('Add vehicle or person'),
           ),
-          const SizedBox(height: 12),
-          const Row(
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline),
-              SizedBox(width: 8),
+              Icon(
+                Icons.info_outline,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Include passengers, pedestrians and property owners, even if their '
-                  'details are incomplete.',
+                  'Include passengers, pedestrians and property owners, even if '
+                  'their details are incomplete.',
+                  style: _small(context),
                 ),
               ),
             ],
@@ -160,6 +170,11 @@ class PeopleStep extends StatelessWidget {
   }
 }
 
+TextStyle? _small(BuildContext context) => TextStyle(
+  fontSize: 12,
+  color: Theme.of(context).colorScheme.onSurfaceVariant,
+);
+
 /// One vehicle, read-only: the driver's own first, then the others.
 class _VehicleCard extends StatelessWidget {
   const _VehicleCard({required this.vehicle, required this.first});
@@ -169,22 +184,48 @@ class _VehicleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Card(
-      child: ListTile(
-        leading: const Icon(Icons.directions_car_outlined),
-        title: Text(first ? 'Your vehicle' : 'Other vehicle'),
-        subtitle: Column(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(vehicle.registration),
-            Text(vehicle.makeModel, style: theme.textTheme.bodySmall),
+            Row(
+              children: [
+                Icon(Icons.directions_car, size: 22, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    first ? 'Your vehicle' : 'Other vehicle',
+                    style: _cardHeading,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              vehicle.makeModel,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text('Registration', style: _small(context)),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(vehicle.registration, style: _small(context)),
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 }
+
+const _cardHeading = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
 
 /// One person, read-only, with their role as the title.
 class _PersonCard extends StatelessWidget {
@@ -194,11 +235,29 @@ class _PersonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
-      child: ListTile(
-        leading: const Icon(Icons.person_outline),
-        title: Text(_roleLabel(person.role)),
-        subtitle: Text(person.name),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.person_outline, size: 22, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(_roleLabel(person.role), style: _cardHeading),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              person.name,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
       ),
     );
   }

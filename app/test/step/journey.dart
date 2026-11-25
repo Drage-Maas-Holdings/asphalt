@@ -75,6 +75,8 @@ Future<void> fillInStepOne(
   await pickStepOneDateAndTime(tester);
   await tester.enterText(find.byKey(const Key('location-field')), location);
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text(journeyIncident));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(journeyIncident));
   await tester.pumpAndSettle();
 }

@@ -199,6 +199,11 @@ class _IncidentStepState extends State<IncidentStep> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            'Tell us what happened. You can update these details at any time.',
+            style: introStyle(context),
+          ),
+          const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

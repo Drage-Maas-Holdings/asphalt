@@ -144,22 +144,16 @@ class _EvidenceStepState extends State<EvidenceStep> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Keep everything that helps tell your side of the story in one place.',
-          ),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: claim == null ? null : () => _addPhoto(claim),
-            icon: const Icon(Icons.add_a_photo_outlined),
-            label: const Text('Add accident & damage photos'),
-          ),
-          const SizedBox(height: 4),
           Text(
-            'JPG or PNG · Up to 8 MB each',
-            style: Theme.of(context).textTheme.bodySmall,
+            'Keep everything that helps tell your side of the story in one place.',
+            style: introStyle(context),
           ),
+          const SizedBox(height: 14),
+          _UploadBlock(onTap: claim == null ? null : () => _addPhoto(claim)),
           if (claim != null && claim.photos.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
+            const SectionTitle('Photographs'),
+            const SizedBox(height: 10),
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -180,85 +174,217 @@ class _EvidenceStepState extends State<EvidenceStep> {
               ],
             ),
           ],
-          const SizedBox(height: 20),
-          Text(
-            'Witnesses & footage',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (claim != null) ...[
-            for (final person in claim.people)
-              if (person.role == 'witness') _WitnessCard(person: person),
-            for (final ref in claim.dashcamRefs) _DashcamCard(ref: ref),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _addWitness(claim),
-              icon: const Icon(Icons.person_add_alt),
-              label: const Text('Add witness'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _addDashcamRef(claim),
-              icon: const Icon(Icons.videocam_outlined),
-              label: const Text('Add dashcam reference'),
-            ),
-          ],
-          const SizedBox(height: 20),
-          const Row(
+          const SizedBox(height: 18),
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline),
-              SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Text(
+                  'Witnesses & footage',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (claim != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('Keep your original recordings'),
-                    Text(
-                      'The claim pack includes footage references. Keep original '
-                      'video files available for your insurer.',
+                    _TitleAction('Add witness', () => _addWitness(claim)),
+                    _TitleAction(
+                      'Add dashcam reference',
+                      () => _addDashcamRef(claim),
                     ),
                   ],
                 ),
-              ),
             ],
+          ),
+          if (claim != null) ..._records(claim),
+          const SizedBox(height: 18),
+          const InfoBlock(
+            icon: Icons.info_outline,
+            title: 'Keep your original recordings',
+            body:
+                'The claim pack includes footage references. Keep original '
+                'video files available for your insurer.',
           ),
         ],
       ),
     );
   }
+
+  /// The witnesses and dashcam references in one card, with a divider between rows.
+  List<Widget> _records(Claim claim) {
+    final rows = <Widget>[
+      for (final person in claim.people)
+        if (person.role == 'witness')
+          _RecordRow(
+            icon: Icons.person_outline,
+            title: person.name,
+            caption: person.phone,
+          ),
+      for (final ref in claim.dashcamRefs)
+        _RecordRow(
+          icon: Icons.videocam,
+          title: ref.description,
+          caption: 'Dashcam reference',
+        ),
+    ];
+    if (rows.isEmpty) return const [];
+    return [
+      const SizedBox(height: 10),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              for (final (index, row) in rows.indexed) ...[
+                if (index > 0) ...[
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                ],
+                row,
+              ],
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
 }
 
-/// One witness, read-only, with their phone number when the claim has one.
-class _WitnessCard extends StatelessWidget {
-  const _WitnessCard({required this.person});
+/// The whole upload block is the tap target for adding photographs.
+class _UploadBlock extends StatelessWidget {
+  const _UploadBlock({required this.onTap});
 
-  final Person person;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.person_outline),
-        title: Text(person.name),
-        subtitle: person.phone.isEmpty ? null : Text(person.phone),
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(14);
+    return Material(
+      color: scheme.primaryContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: scheme.primary.withValues(alpha: 0.3)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsets.all(17),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.photo_camera_outlined,
+                    size: 22,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Add accident & damage photos',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'JPG or PNG · Up to 8 MB each',
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// One dashcam reference, read-only: where the footage is kept.
-class _DashcamCard extends StatelessWidget {
-  const _DashcamCard({required this.ref});
+/// A small text action at the right of a section title.
+class _TitleAction extends StatelessWidget {
+  const _TitleAction(this.label, this.onTap);
 
-  final DashcamRef ref;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+    ),
+  );
+}
+
+/// One witness or dashcam reference: a badge, the name or description, and a caption.
+class _RecordRow extends StatelessWidget {
+  const _RecordRow({
+    required this.icon,
+    required this.title,
+    required this.caption,
+  });
+
+  final IconData icon;
+  final String title;
+  final String caption;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.videocam_outlined),
-        title: Text(ref.description),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 22, color: scheme.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (caption.isNotEmpty)
+                Text(
+                  caption,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
