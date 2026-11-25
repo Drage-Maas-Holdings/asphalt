@@ -13,10 +13,10 @@ Asphalt helps a driver prepare a motor accident insurance claim. A guided Flutte
 ## MVP features
 
 - Each new claim gets a random id and a short reference.
-- The phone remembers one claim at a time and reopens it.
+- The home screen lists the claims this phone remembers, and any of them reopens where the driver left off.
 - Photographs go to private storage, and dashcam footage is noted by reference.
 - A checklist shows missing information before a claim is finalised.
-- Claims move through Draft, Ready for submission, Submitted and Closed.
+- Claims move through Draft, Ready, Sent and Complete.
 
 ## Scope
 

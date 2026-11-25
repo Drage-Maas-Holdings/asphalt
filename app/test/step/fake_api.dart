@@ -19,7 +19,14 @@ const tinyPng = <int>[
 ];
 
 /// The API the scenarios talk to. A Given step sets it up and `the app starts` uses it.
-late FakeClaimsApi fakeApi;
+FakeClaimsApi? _fakeApi;
+
+/// Whether a Given step has set up the API yet.
+bool get fakeApiIsSet => _fakeApi != null;
+
+FakeClaimsApi get fakeApi => _fakeApi!;
+
+set fakeApi(FakeClaimsApi api) => _fakeApi = api;
 
 /// A claim as the API answers with it. A scenario that needs one to exist builds it here.
 Map<String, Object?> claimJson({

@@ -7,8 +7,8 @@ import '../claim.dart';
 import '../claim_pack.dart';
 import '../device.dart';
 
-/// Step 5: what the API says is still missing, the claim pack's summary and evidence list,
-/// and the actions that fit the claim's status.
+/// The review screen: what the API says is still missing, the claim pack's summary and
+/// evidence list, and the actions that fit the claim's status.
 class ReviewStep extends StatefulWidget {
   const ReviewStep({
     super.key,
@@ -16,6 +16,7 @@ class ReviewStep extends StatefulWidget {
     required this.device,
     required this.claim,
     required this.onClaim,
+    this.onBack,
   });
 
   final ApiClient api;
@@ -23,19 +24,15 @@ class ReviewStep extends StatefulWidget {
   final Claim claim;
   final ValueChanged<Claim> onClaim;
 
+  /// The journey gives a draft claim a Back to its policy question. A finished claim has no
+  /// walk through the screens to return to, so it passes none.
+  final VoidCallback? onBack;
+
   @override
   State<ReviewStep> createState() => _ReviewStepState();
 }
 
 class _ReviewStepState extends State<ReviewStep> {
-  /// The statuses as the driver reads them.
-  static const statusLabels = {
-    'draft': 'Draft',
-    'ready': 'Ready for submission',
-    'submitted': 'Submitted',
-    'closed': 'Closed',
-  };
-
   bool _busy = false;
 
   /// Moves the claim to [status] through the API, and shows its refusal when it says no.
@@ -87,7 +84,7 @@ class _ReviewStepState extends State<ReviewStep> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final pack = ClaimPack.of(widget.claim);
-    return ListView(
+    final summary = ListView(
       padding: const EdgeInsets.all(20),
       children: [
         Card(
@@ -97,7 +94,7 @@ class _ReviewStepState extends State<ReviewStep> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  statusLabels[widget.claim.status] ?? widget.claim.status,
+                  statusLabel(widget.claim.status),
                   style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 16),
@@ -162,6 +159,26 @@ class _ReviewStepState extends State<ReviewStep> {
         ),
       ],
     );
+    final onBack = widget.onBack;
+    if (onBack == null) return summary;
+    return Column(
+      children: [
+        Expanded(child: summary),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onBack,
+                  child: const Text('Back'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   /// The buttons the claim's status offers, and nothing it does not allow.
@@ -194,12 +211,24 @@ class _ReviewStepState extends State<ReviewStep> {
       case 'submitted':
         return [
           FilledButton(
+            onPressed: _busy ? null : _sharePack,
+            child: const Text('Make claim pack'),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
             onPressed: _busy ? null : () => _move('closed'),
             child: const Text('Mark complete'),
           ),
         ];
       default:
-        return const [Text('This claim is complete.')];
+        return [
+          FilledButton(
+            onPressed: _busy ? null : _sharePack,
+            child: const Text('Make claim pack'),
+          ),
+          const SizedBox(height: 16),
+          const Text('This claim is complete.'),
+        ];
     }
   }
 }

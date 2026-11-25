@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
-import 'claim_flow.dart';
 import 'config.dart';
 import 'device.dart';
+import 'home.dart';
+import 'remembered_claims.dart';
 import 'theme.dart';
 
 void main() {
@@ -20,8 +21,14 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'asphalt',
-      theme: asphaltTheme,
-      home: ClaimFlow(api: api, device: device),
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: ThemeMode.system,
+      home: ClaimsHome(
+        api: api,
+        device: device,
+        remembered: RememberedClaims(),
+      ),
     );
   }
 }

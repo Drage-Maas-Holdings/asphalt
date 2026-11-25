@@ -1,9 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 
-/// Taps Next from the claim's first step until the review step is showing.
+/// Walks a saved draft claim from wherever it opens to the review, without saving anything:
+/// Skip on each empty question and "No, continue" after each item. The claim exists already,
+/// and the review has neither button, so the walk ends there.
 Future<void> openReviewStep(WidgetTester tester) async {
-  for (var step = 0; step < 3; step++) {
-    await tester.tap(find.text('Next'));
+  while (true) {
+    final skip = find.text('Skip');
+    final no = find.text('No, continue');
+    if (skip.evaluate().isNotEmpty) {
+      await tester.tap(skip);
+    } else if (no.evaluate().isNotEmpty) {
+      await tester.tap(no);
+    } else {
+      return;
+    }
     await tester.pumpAndSettle();
   }
 }
