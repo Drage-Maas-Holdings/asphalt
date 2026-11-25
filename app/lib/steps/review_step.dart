@@ -159,9 +159,27 @@ class _SectionBody extends StatelessWidget {
         for (final line in section.lines)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(line, style: const TextStyle(fontSize: 13)),
+            child: line.startsWith(_incidentPrefix)
+                ? Row(
+                    children: [
+                      const Text(
+                        'What happened: ',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      Flexible(
+                        child: Chip(
+                          label: Text(line.substring(_incidentPrefix.length)),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
+                  )
+                : Text(line, style: const TextStyle(fontSize: 13)),
           ),
       ],
     );
   }
 }
+
+/// The start of the claim pack line that names the incident type.
+const _incidentPrefix = 'What happened: ';

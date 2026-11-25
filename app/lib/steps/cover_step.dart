@@ -72,6 +72,14 @@ class CoverStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final claim = this.claim;
     final missing = claim?.missing ?? const <String>[];
+    final done = readinessItems
+        .where((i) => !missing.contains(i.missing))
+        .toList();
+    final doneCount = done.length;
+    final checklist = [
+      ...done,
+      ...readinessItems.where((i) => missing.contains(i.missing)),
+    ];
     return StepFrame.step(
       step: ClaimStep.cover,
       claim: claim,
@@ -107,10 +115,22 @@ class CoverStep extends StatelessWidget {
           const SizedBox(height: 10),
           _InfoCard(
             children: [
-              _ValueLine(
-                value: claim?.policeCaseNumber ?? '',
-                label: 'Police case reference',
-                valueSize: 14,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _ValueLine(
+                      value: claim?.policeCaseNumber ?? '',
+                      label: 'Police case reference',
+                      valueSize: 14,
+                    ),
+                  ),
+                  Icon(
+                    Icons.shield_outlined,
+                    size: 22,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ],
               ),
             ],
           ),
@@ -152,12 +172,15 @@ class CoverStep extends StatelessWidget {
           const SizedBox(height: 10),
           _InfoCard(
             children: [
-              for (final (index, item) in readinessItems.indexed) ...[
-                if (index > 0) const Divider(height: 21),
+              for (final (index, item) in checklist.indexed) ...[
+                if (index == doneCount && index > 0)
+                  const Divider(height: 21)
+                else if (index > 0)
+                  const SizedBox(height: 12),
                 _ChecklistRow(
                   key: Key('checklist-${item.missing}'),
                   label: item.label,
-                  done: !missing.contains(item.missing),
+                  done: index < doneCount,
                 ),
               ],
             ],

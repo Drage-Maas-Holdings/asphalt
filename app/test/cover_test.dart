@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import './step/a_draft_claim_missing_on_step4.dart';
-import './step/i_tap.dart';
+import './step/i_tap_the_first.dart';
 import './step/i_enter_in_the_field.dart';
+import './step/i_tap.dart';
 import './step/i_see_text.dart';
 import './step/the_api_stored_and_with_the_location.dart';
 import './step/the_checklist_ticks.dart';
@@ -19,7 +20,7 @@ void main() {
         tester,
         "the insurer's name and the policy number",
       );
-      await iTap(tester, 'Edit');
+      await iTapTheFirst(tester, 'Edit');
       await iEnterInTheField(tester, 'CAS 123/11/2026', 'police-case-field');
       await iEnterInTheField(tester, 'Example Insure', 'insurer-field');
       await iEnterInTheField(tester, 'POL-0042', 'policy-field');

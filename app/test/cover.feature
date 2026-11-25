@@ -2,7 +2,7 @@ Feature: Cover and checklist
 
   Scenario: The cover details are edited
     Given a draft claim missing {"the insurer's name and the policy number"} on step 4
-    When I tap {'Edit'}
+    When I tap the first {'Edit'}
     And I enter {'CAS 123/11/2026'} in the {'police-case-field'} field
     And I enter {'Example Insure'} in the {'insurer-field'} field
     And I enter {'POL-0042'} in the {'policy-field'} field
