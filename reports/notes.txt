@@ -1,12 +1,17 @@
 DEFERRED
-- 24 November 2026 | #1 | Limit the start step's time picker to now, not only the API's 422. | The API still refuses a future time.
-- 24 November 2026 | #1 | Offline scenarios for the parties, evidence and report saves, as the start step has. | The start step's scenario covers the error message.
-- 24 November 2026 | #1 | Make the evidence scenario's refusal text match the API's 415 message. | The scenario tests the fake, not the real text.
+- 24 November 2026 | #1 | Limit the when question's time picker to now, not only the API's 422. | The date picker stops at today; a later time today still reaches the API.
+- 24 November 2026 | #1 | Offline scenarios for the vehicle, person, photograph, witness, dashcam and report saves, as the accident questions have. | Only the accident scenario covers the error message.
+- 24 November 2026 | #1 | Make the photograph scenario's refusal text match the API's 415 message. | The scenario tests the fake, not the real text.
 - 24 November 2026 | #1 | Give status, incident type and role their own types, in the API and the app. | Plain strings work; primitives are a later tidy-up.
-- 24 November 2026 | #1 | Move the status list into one `ParseStatus`, and stop repeating the claim key, the Draft check, the error snack bar and the incident labels. | Duplication only.
+- 24 November 2026 | #1 | Move the status list into one `ParseStatus`, and move the repeated Draft check and error snack bar into one place. | Duplication only.
 - 24 November 2026 | #1 | Name the accident description and person phone in an outcome, or drop them. | Both are optional and unused by the checklist.
 - 24 November 2026 | #1 | Write a photograph's row before its file, so a crash cannot leave an orphan file. | A crash loses one file, never a claim.
 - 24 November 2026 | #1 | Test that a store failure answers 500 with an empty detail. | The handler returns it; no test pins it.
+- 25 November 2026 | #9 | Back from the role question and from photographs opens the previous item's first question with its answers cleared, so it shows blank. | Screens ask one question and save on the last, so the earlier answers are gone.
+- 25 November 2026 | #9 | Remember the claim id inside the create call's error handling, so a failed preferences write does not leave a claim the phone forgets. | The write follows the create; a failure is rare.
+- 25 November 2026 | #9 | Reload only the failed row on the home's Retry. | Retry reloads every row; the list is short.
+- 25 November 2026 | #9 | Check that no scroll widget wraps a question screen, not only that no ListView does, and check the status wording on a Ready or Sent row. | The current tests would pass a SingleChildScrollView and cover one status.
+- 25 November 2026 | #9 | Bound the loop in `i_open_the_review_step.dart`. | An unbounded `while (true)` hangs the suite instead of failing it.
 OUT OF SCOPE
 - 24 November 2026 | #1 | Sign-in, accounts and ownership checks. | Not in the first version.
 - 24 November 2026 | #1 | Saving drafts on the phone and syncing later, including typed text kept after the app is closed. | Not in the first version.
