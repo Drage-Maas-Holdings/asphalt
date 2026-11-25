@@ -9,7 +9,9 @@ import 'steps.dart';
 class StepFrame extends StatelessWidget {
   const StepFrame({
     super.key,
-    required this.step,
+    required this.title,
+    required this.labels,
+    required this.filled,
     required this.claim,
     required this.saved,
     required this.onBack,
@@ -18,7 +20,40 @@ class StepFrame extends StatelessWidget {
     this.footer,
   });
 
-  final ClaimStep step;
+  /// A frame for one of the five journey steps: "Step n of 5" and the step's subtitle above
+  /// a bar filled up to the step.
+  StepFrame.step({
+    Key? key,
+    required ClaimStep step,
+    required Claim? claim,
+    required bool saved,
+    required VoidCallback onBack,
+    required Widget action,
+    required Widget body,
+    Widget? footer,
+  }) : this(
+         key: key,
+         title: step.title,
+         labels: ['Step ${step.number} of 5', '\u00b7 ${step.subtitle}'],
+         filled: step.number,
+         claim: claim,
+         saved: saved,
+         onBack: onBack,
+         action: action,
+         body: body,
+         footer: footer,
+       );
+
+  /// The heading at the top of the scrolling body.
+  final String title;
+
+  /// The small line above the bar. The first label keeps its width and the rest shrink with
+  /// an ellipsis.
+  final List<String> labels;
+
+  /// How many of the five bar segments are filled.
+  final int filled;
+
   final Claim? claim;
 
   /// Whether the last save succeeded, which shows the "Saved" pill.
@@ -114,15 +149,17 @@ class StepFrame extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text('Step ${step.number} of 5', style: _stepLabel(theme)),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      '\u00b7 ${step.subtitle}',
-                      overflow: TextOverflow.ellipsis,
-                      style: _stepLabel(theme),
+                  Text(labels.first, style: _stepLabel(theme)),
+                  for (final label in labels.skip(1)) ...[
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        label,
+                        overflow: TextOverflow.ellipsis,
+                        style: _stepLabel(theme),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               const SizedBox(height: 8),
@@ -134,7 +171,7 @@ class StepFrame extends StatelessWidget {
                       child: Container(
                         height: 4,
                         decoration: BoxDecoration(
-                          color: number <= step.number
+                          color: number <= filled
                               ? scheme.primary
                               : scheme.outlineVariant,
                           borderRadius: BorderRadius.circular(2),
@@ -155,7 +192,7 @@ class StepFrame extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    step.title,
+                    title,
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

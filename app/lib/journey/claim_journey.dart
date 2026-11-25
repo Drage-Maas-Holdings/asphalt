@@ -102,6 +102,7 @@ class _ClaimJourneyState extends State<ClaimJourney> {
         api: widget.api,
         device: widget.device,
         save: _save,
+        saved: _saved,
         onBack: () => Navigator.of(context).maybePop(),
         onEdit: () => _open(ClaimStep.incident),
       );

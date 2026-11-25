@@ -72,7 +72,7 @@ class CoverStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final claim = this.claim;
     final missing = claim?.missing ?? const <String>[];
-    return StepFrame(
+    return StepFrame.step(
       step: ClaimStep.cover,
       claim: claim,
       saved: saved,

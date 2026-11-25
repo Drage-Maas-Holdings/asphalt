@@ -116,7 +116,7 @@ class PeopleStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final claim = this.claim;
-    return StepFrame(
+    return StepFrame.step(
       step: ClaimStep.people,
       claim: claim,
       saved: saved,

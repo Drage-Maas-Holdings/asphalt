@@ -132,7 +132,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
   @override
   Widget build(BuildContext context) {
     final claim = widget.claim;
-    return StepFrame(
+    return StepFrame.step(
       step: ClaimStep.evidence,
       claim: claim,
       saved: widget.saved,

@@ -54,7 +54,7 @@ class _ReviewStepState extends State<ReviewStep> {
     final claim = widget.claim;
     final guard = _guard;
     final ready = claim != null && claim.missing.isEmpty && _confirmed;
-    return StepFrame(
+    return StepFrame.step(
       step: ClaimStep.review,
       claim: claim,
       saved: widget.saved,

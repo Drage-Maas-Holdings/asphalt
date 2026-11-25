@@ -187,7 +187,7 @@ class _IncidentStepState extends State<IncidentStep> {
     final theme = Theme.of(context);
     final showDateError = _showErrors && _date == null;
     final showTimeError = _showErrors && _time == null;
-    return StepFrame(
+    return StepFrame.step(
       step: ClaimStep.incident,
       claim: widget.claim,
       saved: widget.saved,
