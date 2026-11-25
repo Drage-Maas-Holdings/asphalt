@@ -14,6 +14,9 @@ class PickedPhoto {
   final String contentType;
 }
 
+/// Where a photograph comes from.
+enum PhotoSource { camera, gallery }
+
 /// Why the phone cannot say where it is.
 enum LocationProblem {
   /// The driver refused the app location access.
@@ -33,7 +36,8 @@ class LocationUnavailable implements Exception {
 /// The phone's photograph picker, location and share sheet, behind a seam so the tests can
 /// fake them.
 abstract class Device {
-  Future<PickedPhoto?> pickPhoto();
+  /// A photograph from [source], at most 2048 px on its longest side.
+  Future<PickedPhoto?> pickPhoto(PhotoSource source);
 
   Future<void> sharePdf(Uint8List bytes, String filename);
 
@@ -50,9 +54,11 @@ class PhoneDevice implements Device {
   final _picker = ImagePicker();
 
   @override
-  Future<PickedPhoto?> pickPhoto() async {
+  Future<PickedPhoto?> pickPhoto(PhotoSource source) async {
     final file = await _picker.pickImage(
-      source: ImageSource.camera,
+      source: source == PhotoSource.camera
+          ? ImageSource.camera
+          : ImageSource.gallery,
       maxWidth: 2048,
       maxHeight: 2048,
       imageQuality: 85,

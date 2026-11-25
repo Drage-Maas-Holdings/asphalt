@@ -37,12 +37,16 @@ class FakeDevice implements Device {
   /// How many times the picker was opened.
   int pickCount = 0;
 
+  /// The source the app last asked the picker for.
+  PhotoSource? lastSource;
+
   /// When set, the picker waits for this answer instead of giving `photo` at once.
   Completer<PickedPhoto?>? pickGate;
 
   @override
-  Future<PickedPhoto?> pickPhoto() async {
+  Future<PickedPhoto?> pickPhoto(PhotoSource source) async {
     pickCount++;
+    lastSource = source;
     final gate = pickGate;
     if (gate != null) return gate.future;
     return photo;
