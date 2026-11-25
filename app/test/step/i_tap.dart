@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Usage: I tap {'Start a new claim'}
 Future<void> iTap(WidgetTester tester, String param1) async {
-  final target = find.text(param1);
+  final target = find.text(param1).first;
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);

@@ -8,10 +8,7 @@ Future<void> theChecklistDoesNotTick(WidgetTester tester, String param1) async {
   final tile = find.byKey(Key('checklist-${item.missing}'));
   expect(tile, findsOneWidget);
   expect(
-    find.descendant(
-      of: tile,
-      matching: find.byIcon(Icons.radio_button_unchecked),
-    ),
+    find.descendant(of: tile, matching: find.byIcon(Icons.circle_outlined)),
     findsOneWidget,
   );
 }

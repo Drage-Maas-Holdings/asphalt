@@ -92,81 +92,186 @@ class CoverStep extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Connect the official records and clear the last item before review.',
+            style: introStyle(context),
           ),
           const SizedBox(height: 20),
-          _CoverCard(
-            title: 'Police report',
-            rows: [('Police case reference', claim?.policeCaseNumber ?? '')],
+          SectionTitle(
+            'Police details',
+            actionLabel: claim == null ? null : 'Edit',
+            onAction: claim == null ? null : () => _edit(context, claim),
           ),
-          const SizedBox(height: 12),
-          _CoverCard(
-            title: 'Policy details',
-            rows: [
-              ('Insurer', claim?.insurerName ?? ''),
-              ('Policy number', claim?.policyNumber ?? ''),
+          const SizedBox(height: 10),
+          _InfoCard(
+            children: [
+              _ValueLine(
+                value: claim?.policeCaseNumber ?? '',
+                label: 'Police case reference',
+                valueSize: 14,
+              ),
             ],
           ),
-          if (claim != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => _edit(context, claim),
-                child: const Text('Edit'),
+          const SizedBox(height: 14),
+          SectionTitle(
+            'Insurer & policy',
+            actionLabel: claim == null ? null : 'Edit',
+            onAction: claim == null ? null : () => _edit(context, claim),
+          ),
+          const SizedBox(height: 10),
+          _InfoCard(
+            children: [
+              _ValueLine(
+                value: claim?.insurerName ?? '',
+                label: 'Insurer',
+                valueSize: 16,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Policy ', style: _smallStyle(context)),
+                  Flexible(
+                    child: Text(
+                      (claim?.policyNumber ?? '').isEmpty
+                          ? 'Not added'
+                          : claim!.policyNumber,
+                      style: _smallStyle(context),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const SectionTitle('Claim checklist'),
+          const SizedBox(height: 10),
+          _InfoCard(
+            children: [
+              for (final (index, item) in readinessItems.indexed) ...[
+                if (index > 0) const Divider(height: 21),
+                _ChecklistRow(
+                  key: Key('checklist-${item.missing}'),
+                  label: item.label,
+                  done: !missing.contains(item.missing),
+                ),
+              ],
+            ],
+          ),
+          if (claim != null && missing.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Material(
+              color: Theme.of(context).colorScheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => onOpenStep(resumeStep(claim)),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      'Resolve outstanding item',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.tertiary,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          const SizedBox(height: 20),
-          Text('Checklist', style: Theme.of(context).textTheme.titleMedium),
-          for (final item in readinessItems)
-            ListTile(
-              key: Key('checklist-${item.missing}'),
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                missing.contains(item.missing)
-                    ? Icons.radio_button_unchecked
-                    : Icons.check_circle,
-              ),
-              title: Text(item.label),
-            ),
-          if (claim != null && missing.isNotEmpty)
-            TextButton(
-              onPressed: () => onOpenStep(resumeStep(claim)),
-              child: const Text('Resolve outstanding item'),
-            ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// One read-only card of the cover details: a heading and a label and value per row. A value
-/// the claim has not recorded reads "Not added".
-class _CoverCard extends StatelessWidget {
-  const _CoverCard({required this.title, required this.rows});
+TextStyle _smallStyle(BuildContext context) => TextStyle(
+  fontSize: 12,
+  color: Theme.of(context).colorScheme.onSurfaceVariant,
+);
 
-  final String title;
-  final List<(String, String)> rows;
+/// A bordered card with the theme's card shape and 14 px of padding.
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
+      ),
+    ),
+  );
+}
+
+/// A recorded value as the main line with its small label under it. A value the claim has not
+/// recorded reads "Not added".
+class _ValueLine extends StatelessWidget {
+  const _ValueLine({
+    required this.value,
+    required this.label,
+    required this.valueSize,
+  });
+
+  final String value;
+  final String label;
+  final double valueSize;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        value.isEmpty ? 'Not added' : value,
+        style: TextStyle(fontSize: valueSize, fontWeight: FontWeight.w600),
+      ),
+      const SizedBox(height: 2),
+      Text(label, style: _smallStyle(context)),
+    ],
+  );
+}
+
+/// One checklist item: a done or missing icon and its label.
+class _ChecklistRow extends StatelessWidget {
+  const _ChecklistRow({super.key, required this.label, required this.done});
+
+  final String label;
+  final bool done;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
-            for (final (label, value) in rows) ...[
-              Text(label, style: theme.textTheme.bodySmall),
-              Text(value.isEmpty ? 'Not added' : value),
-              const SizedBox(height: 8),
-            ],
-          ],
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Icon(
+          done ? Icons.check_circle : Icons.circle_outlined,
+          size: 19,
+          color: done ? scheme.primary : scheme.tertiary,
         ),
-      ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: done ? null : scheme.tertiary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

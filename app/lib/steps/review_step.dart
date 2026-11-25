@@ -69,7 +69,10 @@ class _ReviewStepState extends State<ReviewStep> {
               child: Text(
                 guard,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           FilledButton(
@@ -81,23 +84,49 @@ class _ReviewStepState extends State<ReviewStep> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Take a moment to check your details before creating your claim pack.',
+            style: introStyle(context),
           ),
           const SizedBox(height: 20),
           if (claim != null)
-            for (final section in ClaimPack.of(claim).sections) ...[
-              _SectionCard(section: section),
-              const SizedBox(height: 12),
-            ],
-          Card(
+            Card(
+              margin: EdgeInsets.zero,
+              child: SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (index, section) in ClaimPack.of(
+                        claim,
+                      ).sections.indexed) ...[
+                        if (index > 0) const Divider(height: 27),
+                        _SectionBody(section: section),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Material(
+            color: theme.colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
             child: CheckboxListTile(
               key: const Key('declaration'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              controlAffinity: ListTileControlAffinity.leading,
               value: _confirmed,
               onChanged: (value) => setState(() => _confirmed = value ?? false),
-              title: const Text(
+              title: Text(
                 'I confirm these details are accurate to the best of my knowledge.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.primary,
+                ),
               ),
             ),
           ),
@@ -107,31 +136,32 @@ class _ReviewStepState extends State<ReviewStep> {
   }
 }
 
-/// One claim pack section as a card: its title and the lines it shows.
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.section});
+/// One claim pack section inside the summary card: its title and the lines it shows.
+class _SectionBody extends StatelessWidget {
+  const _SectionBody({required this.section});
 
   final ClaimPackSection section;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(section.title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            for (final line in section.lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(line),
-              ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          section.title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-      ),
+        const SizedBox(height: 8),
+        for (final line in section.lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(line, style: const TextStyle(fontSize: 13)),
+          ),
+      ],
     );
   }
 }
