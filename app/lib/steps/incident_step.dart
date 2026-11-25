@@ -307,10 +307,13 @@ class _IncidentStepState extends State<IncidentStep> {
             child: TextField(
               key: const Key('brief-description-field'),
               controller: _description,
-              minLines: 3,
-              maxLines: 3,
+              minLines: 2,
+              maxLines: 2,
               textCapitalization: TextCapitalization.sentences,
               style: _valueStyle,
+              decoration: const InputDecoration(
+                contentPadding: EdgeInsets.all(14),
+              ),
             ),
           ),
           const SizedBox(height: 14),
