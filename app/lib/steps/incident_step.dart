@@ -19,8 +19,8 @@ const incidentTypes = {
   'Other': 'other',
 };
 
-/// Step 1, incident details: the date, time, location and incident type, all required, and
-/// the safety block. A new claim starts with no date or time. The first save creates the
+/// Step 1, incident details: the date, time, location and incident type, all required, the
+/// optional brief description and the safety block. A new claim starts with no date or time. The first save creates the
 /// claim and later saves replace its accident details.
 class IncidentStep extends StatefulWidget {
   const IncidentStep({
@@ -50,6 +50,7 @@ class _IncidentStepState extends State<IncidentStep> {
   DateTime? _date;
   TimeOfDay? _time;
   late final TextEditingController _location;
+  late final TextEditingController _description;
   String? _incidentType;
   bool _showErrors = false;
   bool _locating = false;
@@ -61,6 +62,7 @@ class _IncidentStepState extends State<IncidentStep> {
     _date = occurredAt == null ? null : DateUtils.dateOnly(occurredAt);
     _time = occurredAt == null ? null : TimeOfDay.fromDateTime(occurredAt);
     _location = TextEditingController(text: widget.claim?.location ?? '');
+    _description = TextEditingController(text: widget.claim?.description ?? '');
     _incidentType = widget.claim?.incidentType;
     _location.addListener(_answersChanged);
   }
@@ -68,6 +70,7 @@ class _IncidentStepState extends State<IncidentStep> {
   @override
   void dispose() {
     _location.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -158,22 +161,22 @@ class _IncidentStepState extends State<IncidentStep> {
     );
     final location = _location.text.trim();
     final incidentType = _incidentType!;
+    final description = _description.text.trim();
     final saved = await widget.save(
       () => claim == null
           ? widget.api.createClaim(
               occurredAt: occurredAt,
               location: location,
               incidentType: incidentType,
+              description: description,
             )
           : widget.api.updateClaim(
-              claim.id,
-              occurredAt: occurredAt,
-              location: location,
-              incidentType: incidentType,
-              description: claim.description,
-              policeCaseNumber: claim.policeCaseNumber,
-              insurerName: claim.insurerName,
-              policyNumber: claim.policyNumber,
+              claim.copyWith(
+                occurredAt: occurredAt,
+                location: location,
+                incidentType: incidentType,
+                description: description,
+              ),
             ),
     );
     if (saved && mounted) widget.onNext();
@@ -200,103 +203,118 @@ class _IncidentStepState extends State<IncidentStep> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    OutlinedButton.icon(
-                      key: const Key('date-button'),
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_today),
-                      label: Text(
-                        _date == null ? 'Date' : formatClaimDay(_date!),
+                child: _Labelled(
+                  label: 'Accident date',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _PickerBox(
+                        key: const Key('date-button'),
+                        value: _date == null ? '' : formatClaimDay(_date!),
+                        icon: Icons.calendar_today,
+                        onTap: _pickDate,
                       ),
-                    ),
-                    if (showDateError) _error(context, 'Choose the date'),
-                  ],
+                      if (showDateError) _error(context, 'Choose the date'),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    OutlinedButton.icon(
-                      key: const Key('time-button'),
-                      onPressed: _pickTime,
-                      icon: const Icon(Icons.schedule),
-                      label: Text(
-                        _time == null
-                            ? 'Time'
+                child: _Labelled(
+                  label: 'Time',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _PickerBox(
+                        key: const Key('time-button'),
+                        value: _time == null
+                            ? ''
                             : '${_time!.hour.toString().padLeft(2, '0')}:'
                                   '${_time!.minute.toString().padLeft(2, '0')}',
+                        icon: Icons.schedule,
+                        onTap: _pickTime,
                       ),
-                    ),
-                    if (showTimeError) _error(context, 'Choose the time'),
-                  ],
+                      if (showTimeError) _error(context, 'Choose the time'),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          TextField(
-            key: const Key('location-field'),
-            controller: _location,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: 'Location',
-              border: const OutlineInputBorder(),
-              errorText: _showErrors && _location.text.trim().isEmpty
-                  ? 'Enter the location'
-                  : null,
+          const SizedBox(height: 14),
+          _Labelled(
+            label: 'Accident location',
+            child: TextField(
+              key: const Key('location-field'),
+              controller: _location,
+              textCapitalization: TextCapitalization.sentences,
+              style: _valueStyle,
+              decoration: InputDecoration(
+                suffixIcon: Icon(
+                  Icons.location_on,
+                  size: 19,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                errorText: _showErrors && _location.text.trim().isEmpty
+                    ? 'Enter the location'
+                    : null,
+              ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 4),
           Wrap(
-            spacing: 12,
-            runSpacing: 8,
+            spacing: 16,
             children: [
-              OutlinedButton.icon(
+              TextButton(
                 onPressed: _locating ? null : _useMyLocation,
-                icon: const Icon(Icons.my_location),
-                label: const Text('Use my location'),
+                child: const Text('Use my location'),
               ),
-              OutlinedButton.icon(
+              TextButton(
                 onPressed: _locating ? null : _chooseOnMap,
-                icon: const Icon(Icons.map_outlined),
-                label: const Text('Choose on map'),
+                child: const Text('Choose on map'),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          Text('What happened?', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          PackedRows(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final entry in incidentTypes.entries)
-                ChoiceChip(
-                  label: Text(entry.key),
-                  selected: _incidentType == entry.value,
-                  onSelected: (_) =>
-                      setState(() => _incidentType = entry.value),
-                ),
-            ],
+          const SizedBox(height: 10),
+          _Labelled(
+            label: 'Incident type',
+            gap: 8,
+            child: PackedRows(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final entry in incidentTypes.entries)
+                  ChoiceChip(
+                    label: Text(entry.key),
+                    selected: _incidentType == entry.value,
+                    onSelected: (_) =>
+                        setState(() => _incidentType = entry.value),
+                  ),
+              ],
+            ),
           ),
           if (_showErrors && _incidentType == null)
             _error(context, 'Choose what happened'),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              const Icon(Icons.warning_amber_rounded),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Your safety comes first',
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-            ],
+          const SizedBox(height: 14),
+          _Labelled(
+            label: 'Brief description',
+            child: TextField(
+              key: const Key('brief-description-field'),
+              controller: _description,
+              minLines: 3,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              style: _valueStyle,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const InfoBlock(
+            icon: Icons.warning_amber_rounded,
+            title: 'Your safety comes first',
+            body:
+                'If anyone is injured or in danger, contact emergency services '
+                'before continuing.',
           ),
         ],
       ),
@@ -310,4 +328,78 @@ class _IncidentStepState extends State<IncidentStep> {
       style: TextStyle(color: Theme.of(context).colorScheme.error),
     ),
   );
+}
+
+const _valueStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
+
+/// A field's label above its box, as the Figma layout shows it.
+class _Labelled extends StatelessWidget {
+  const _Labelled({required this.label, required this.child, this.gap = 7});
+
+  final String label;
+  final Widget child;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      SizedBox(height: gap),
+      child,
+    ],
+  );
+}
+
+/// A bordered box that opens a picker, with its value and a trailing icon.
+class _PickerBox extends StatelessWidget {
+  const _PickerBox({
+    super.key,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String value;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                value,
+                style: _valueStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(icon, size: 19, color: scheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
 }

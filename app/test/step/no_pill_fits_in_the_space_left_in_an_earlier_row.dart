@@ -13,7 +13,7 @@ Future<void> noPillFitsInTheSpaceLeftInAnEarlierRow(WidgetTester tester) async {
 
   // The pills sit in the step body, so the body's width is the width a row may use.
   final body = find
-      .ancestor(of: find.text('What happened?'), matching: find.byType(Column))
+      .ancestor(of: find.text('Incident type'), matching: find.byType(Column))
       .first;
   final available = tester.getSize(body).width;
 

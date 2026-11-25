@@ -131,6 +131,35 @@ class Claim {
   final List<Photo> photos;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// This claim with the accident, police and insurer fields that are given replaced.
+  Claim copyWith({
+    DateTime? occurredAt,
+    String? location,
+    String? incidentType,
+    String? description,
+    String? policeCaseNumber,
+    String? insurerName,
+    String? policyNumber,
+  }) => Claim(
+    id: id,
+    reference: reference,
+    status: status,
+    missing: missing,
+    occurredAt: occurredAt ?? this.occurredAt,
+    location: location ?? this.location,
+    incidentType: incidentType ?? this.incidentType,
+    description: description ?? this.description,
+    policeCaseNumber: policeCaseNumber ?? this.policeCaseNumber,
+    insurerName: insurerName ?? this.insurerName,
+    policyNumber: policyNumber ?? this.policyNumber,
+    vehicles: vehicles,
+    people: people,
+    dashcamRefs: dashcamRefs,
+    photos: photos,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
 }
 
 const _months = [

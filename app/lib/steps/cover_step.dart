@@ -56,14 +56,11 @@ class CoverStep extends StatelessWidget {
           ],
           onSave: (values) => save(
             () => api.updateClaim(
-              claim.id,
-              occurredAt: claim.occurredAt,
-              location: claim.location,
-              incidentType: claim.incidentType,
-              description: claim.description,
-              policeCaseNumber: values['Police case reference']!,
-              insurerName: values['Insurer']!,
-              policyNumber: values['Policy number']!,
+              claim.copyWith(
+                policeCaseNumber: values['Police case reference']!,
+                insurerName: values['Insurer']!,
+                policyNumber: values['Policy number']!,
+              ),
             ),
           ),
         ),

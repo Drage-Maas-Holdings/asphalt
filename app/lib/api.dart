@@ -46,6 +46,7 @@ class ApiClient {
     required DateTime occurredAt,
     required String location,
     required String incidentType,
+    String description = '',
   }) async {
     final body = await _send(
       () => _client.post(
@@ -55,6 +56,7 @@ class ApiClient {
           'occurred_at': occurredAt.toUtc().toIso8601String(),
           'location': location,
           'incident_type': incidentType,
+          'description': description,
         }),
       ),
     );
@@ -68,28 +70,21 @@ class ApiClient {
     return Claim.fromJson(body! as Map<String, Object?>);
   }
 
-  Future<Claim> updateClaim(
-    String id, {
-    required DateTime occurredAt,
-    required String location,
-    required String incidentType,
-    String description = '',
-    String policeCaseNumber = '',
-    String insurerName = '',
-    String policyNumber = '',
-  }) async {
+  /// Replaces the claim's accident, police and insurer fields with those on [claim]. Build it
+  /// with [Claim.copyWith] so the fields that did not change travel unchanged.
+  Future<Claim> updateClaim(Claim claim) async {
     final body = await _send(
       () => _client.put(
-        baseUrl.resolve('/v1/claims/$id'),
+        baseUrl.resolve('/v1/claims/${claim.id}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'occurred_at': occurredAt.toUtc().toIso8601String(),
-          'location': location,
-          'incident_type': incidentType,
-          'description': description,
-          'police_case_number': policeCaseNumber,
-          'insurer_name': insurerName,
-          'policy_number': policyNumber,
+          'occurred_at': claim.occurredAt.toUtc().toIso8601String(),
+          'location': claim.location,
+          'incident_type': claim.incidentType,
+          'description': claim.description,
+          'police_case_number': claim.policeCaseNumber,
+          'insurer_name': claim.insurerName,
+          'policy_number': claim.policyNumber,
         }),
       ),
     );

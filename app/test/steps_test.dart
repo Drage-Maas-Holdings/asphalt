@@ -28,6 +28,8 @@ import './step/i_see_the_five_pills.dart';
 import './step/no_pill_fits_in_the_space_left_in_an_earlier_row.dart';
 import './step/the_api_received_one_claim_creation.dart';
 import './step/the_api_received_one_update_with_location.dart';
+import './step/i_type_into_the_box.dart';
+import './step/the_api_received_one_claim_creation_with_the_description.dart';
 
 void main() {
   group('''Claim steps''', () {
@@ -135,6 +137,23 @@ void main() {
         'M1 North, Grayston exit',
       );
       await iSeeText(tester, 'Step 2 of 5');
+    });
+    testWidgets('''The brief description is saved with the claim''', (
+      tester,
+    ) async {
+      await theApiHasNoClaims(tester);
+      await aNewJourney(tester);
+      await iFillInStep1(tester);
+      await iTypeIntoTheBox(
+        tester,
+        'Rear-ended at the traffic light',
+        'Brief description',
+      );
+      await iTap(tester, 'Save & continue');
+      await theApiReceivedOneClaimCreationWithTheDescription(
+        tester,
+        'Rear-ended at the traffic light',
+      );
     });
   });
 }

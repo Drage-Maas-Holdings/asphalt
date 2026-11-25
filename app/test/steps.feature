@@ -81,3 +81,11 @@ Feature: Claim steps
     Then the API received one claim creation
     And the API received one update with location {'M1 North, Grayston exit'}
     And I see {'Step 2 of 5'} text
+
+  Scenario: The brief description is saved with the claim
+    Given the API has no claims
+    And a new journey
+    When I fill in step 1
+    And I type {'Rear-ended at the traffic light'} into the {'Brief description'} box
+    And I tap {'Save & continue'}
+    Then the API received one claim creation with the description {'Rear-ended at the traffic light'}

@@ -100,19 +100,26 @@ class PhoneDevice implements Device {
 
   @override
   Future<LatLng> locate() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw const LocationUnavailable(LocationProblem.off);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw const LocationUnavailable(LocationProblem.refused);
+      }
+      final position = await Geolocator.getCurrentPosition();
+      return LatLng(position.latitude, position.longitude);
+    } on LocationUnavailable {
+      rethrow;
+    } on Object {
+      // A timeout or a platform exception: the phone could not say where it is.
       throw const LocationUnavailable(LocationProblem.off);
     }
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      throw const LocationUnavailable(LocationProblem.refused);
-    }
-    final position = await Geolocator.getCurrentPosition();
-    return LatLng(position.latitude, position.longitude);
   }
 
   @override
