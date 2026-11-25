@@ -119,6 +119,8 @@ class _ClaimJourneyState extends State<ClaimJourney> {
           ClaimStep.people => PeopleStep(
             claim: _claim,
             saved: _saved,
+            api: widget.api,
+            save: _save,
             onBack: _back,
             onNext: () => _open(ClaimStep.evidence),
           ),

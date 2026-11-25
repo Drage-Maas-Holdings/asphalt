@@ -1,27 +1,121 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart';
 import '../claim.dart';
+import '../journey/item_form.dart';
 import '../journey/step_frame.dart';
 import '../journey/steps.dart';
 
-/// Step 2, vehicles and people. It is the frame and its button until the cards and the form
-/// are built.
+/// The roles a person on a claim can have, as the driver reads them.
+const personRoles = {
+  'Driver': 'driver',
+  'Passenger': 'passenger',
+  'Other party': 'other_party',
+};
+
+/// Step 2, vehicles and people: a read-only card per vehicle and person, and one button that
+/// asks Vehicle or Person and opens the full-screen form for either. Witnesses show on
+/// step 3.
 class PeopleStep extends StatelessWidget {
   const PeopleStep({
     super.key,
     required this.claim,
     required this.saved,
+    required this.api,
+    required this.save,
     required this.onBack,
     required this.onNext,
   });
 
   final Claim? claim;
   final bool saved;
+  final ApiClient api;
+  final SaveClaim save;
   final VoidCallback onBack;
   final VoidCallback onNext;
 
+  /// Asks Vehicle or Person, then opens that item's form. The card appears once the save
+  /// answers with the whole claim.
+  Future<void> _add(BuildContext context, Claim claim) async {
+    final kind = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('Vehicle'),
+              onTap: () => Navigator.of(sheet).pop('vehicle'),
+            ),
+            ListTile(
+              title: const Text('Person'),
+              onTap: () => Navigator.of(sheet).pop('person'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (kind == null || !context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            kind == 'vehicle' ? _vehicleForm(claim) : _personForm(claim),
+      ),
+    );
+  }
+
+  Widget _vehicleForm(Claim claim) => ItemForm(
+    title: 'Add vehicle',
+    fields: const [
+      ItemField(
+        label: 'Registration',
+        key: Key('vehicle-registration-field'),
+        required: true,
+      ),
+      ItemField(
+        label: 'Make and model',
+        key: Key('vehicle-make-model-field'),
+        required: true,
+      ),
+    ],
+    onSave: (values) => save(
+      () => api.addVehicle(
+        claim.id,
+        registration: values['Registration']!,
+        makeModel: values['Make and model']!,
+      ),
+    ),
+  );
+
+  Widget _personForm(Claim claim) => ItemForm(
+    title: 'Add person',
+    fields: const [
+      ItemField(
+        label: 'Role',
+        key: Key('person-role-field'),
+        required: true,
+        choices: personRoles,
+      ),
+      ItemField(label: 'Name', key: Key('person-name-field'), required: true),
+      ItemField(
+        label: 'Phone',
+        key: Key('person-phone-field'),
+        keyboardType: TextInputType.phone,
+      ),
+    ],
+    onSave: (values) => save(
+      () => api.addPerson(
+        claim.id,
+        role: values['Role']!,
+        name: values['Name']!,
+        phone: values['Phone']!,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final claim = this.claim;
     return StepFrame(
       step: ClaimStep.people,
       claim: claim,
@@ -31,7 +125,89 @@ class PeopleStep extends StatelessWidget {
         onPressed: onNext,
         child: Text(ClaimStep.people.button),
       ),
-      body: const SizedBox.shrink(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Add each vehicle and person connected to the incident.'),
+          if (claim != null) ...[
+            for (final (index, vehicle) in claim.vehicles.indexed)
+              _VehicleCard(vehicle: vehicle, first: index == 0),
+            for (final person in claim.people)
+              if (person.role != 'witness') _PersonCard(person: person),
+          ],
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: claim == null ? null : () => _add(context, claim),
+            icon: const Icon(Icons.add),
+            label: const Text('Add vehicle or person'),
+          ),
+          const SizedBox(height: 12),
+          const Row(
+            children: [
+              Icon(Icons.info_outline),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Include passengers, pedestrians and property owners, even if their '
+                  'details are incomplete.',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
+}
+
+/// One vehicle, read-only: the driver's own first, then the others.
+class _VehicleCard extends StatelessWidget {
+  const _VehicleCard({required this.vehicle, required this.first});
+
+  final Vehicle vehicle;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.directions_car_outlined),
+        title: Text(first ? 'Your vehicle' : 'Other vehicle'),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(vehicle.registration),
+            Text(vehicle.makeModel, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One person, read-only, with their role as the title.
+class _PersonCard extends StatelessWidget {
+  const _PersonCard({required this.person});
+
+  final Person person;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.person_outline),
+        title: Text(_roleLabel(person.role)),
+        subtitle: Text(person.name),
+      ),
+    );
+  }
+}
+
+/// A person's role as the driver reads it, or the API's word when the app does not know it.
+String _roleLabel(String role) {
+  for (final entry in personRoles.entries) {
+    if (entry.value == role) return entry.key;
+  }
+  return role;
 }
