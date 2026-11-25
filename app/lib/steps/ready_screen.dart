@@ -176,125 +176,132 @@ class _ReadyScreenState extends State<ReadyScreen> {
                 ),
                 const SizedBox(height: 14),
               ],
-              _card(
-                context,
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: scheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(10),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              Icons.description_outlined,
+                              size: 22,
+                              color: scheme.primary,
+                            ),
                           ),
-                          child: Icon(
-                            Icons.description_outlined,
-                            size: 22,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Claim pack \u00b7 ${claim.reference}',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 28),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          _pillLabels[claim.status] ??
+                              statusLabel(claim.status),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                             color: scheme.primary,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Claim pack \u00b7 ${claim.reference}',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _footer(claim),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (ready) ...[
+                        const SizedBox(height: 14),
+                        InkWell(
+                          onTap: _return,
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.edit_outlined,
+                                size: 17,
+                                color: scheme.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  'Return to claim details',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                    const Divider(height: 28),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        _pillLabels[claim.status] ?? statusLabel(claim.status),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      _footer(claim),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (ready) ...[
-                      const SizedBox(height: 14),
-                      InkWell(
-                        onTap: _return,
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.edit_outlined,
-                              size: 17,
-                              color: scheme.primary,
-                            ),
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Text(
-                                'Return to claim details',
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.primary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
               const SectionTitle('Next steps'),
               const SizedBox(height: 10),
-              _card(
-                context,
-                Column(
-                  children: [
-                    for (final line in _nextSteps)
-                      Padding(
-                        padding: EdgeInsets.only(
-                          bottom: line == _nextSteps.last ? 0 : 10,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              size: 18,
-                              color: scheme.primary,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                line,
-                                style: const TextStyle(fontSize: 13),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      for (final line in _nextSteps)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: line == _nextSteps.last ? 0 : 10,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                size: 18,
+                                color: scheme.primary,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  line,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               if (ready || claim.status == 'submitted')
@@ -312,21 +319,6 @@ class _ReadyScreenState extends State<ReadyScreen> {
       ),
     );
   }
-}
-
-/// A bordered white card, as the other steps use.
-Widget _card(BuildContext context, Widget child) {
-  final scheme = Theme.of(context).colorScheme;
-  return Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: scheme.surface,
-      border: Border.all(color: scheme.outlineVariant),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: child,
-  );
 }
 
 /// The pack card's status pill. A Ready claim reads "Ready to submit"; the others use the
