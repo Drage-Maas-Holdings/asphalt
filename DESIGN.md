@@ -78,13 +78,13 @@ The app opens on a home that lists this phone's claims. A Draft opens in the cla
 | `lib/home.dart` | `ClaimsHome`: fetches each remembered claim by id, in parallel, and lists them by accident date, newest first |
 | `lib/journey/claim_journey.dart` | `ClaimJourney`: holds the claim, the open step and whether the last save succeeded, and gives each step one `save` that writes through `ApiClient`, remembers a new claim's id and shows a failure |
 | `lib/journey/steps.dart` | `ClaimStep`, the five steps with their titles and button labels, and the readiness table: each of the API's five `missing` phrases with its checklist label and the step that holds it. `resumeStep(claim)` reads it |
-| `lib/journey/step_frame.dart` | `StepFrame`: the claim header (back arrow, "New claim" or "Claim" and the reference, the "Saved" badge), "Step x of 5", the scrolling body and the action button fixed at the bottom |
+| `lib/journey/step_frame.dart` | `StepFrame`: the claim header (back arrow, "New claim" or "Claim" and the reference, the "Saved" pill), "Step x of 5" over a five-segment progress bar, the scrolling body, the action bar fixed at the bottom with an optional footer line. The Ready to submit screen uses it too, with a label and a full bar in place of the step count. Also the shared section title row and tinted info block the steps use |
 | `lib/journey/item_form.dart` | `ItemForm`: the full-screen form for a vehicle, a person, a witness, a dashcam reference and the cover details, with Save at the bottom. It closes only when the save succeeds |
 | `lib/journey/packed_rows.dart` | `packRows`, which puts each pill, longest first, in the first row it fits, and `PackedRows`, which measures its children and lays them out that way |
 | `lib/journey/map_picker.dart` | `MapPicker`: a full-screen `flutter_map` with OpenStreetMap tiles and a pin fixed in the centre. "Use this location" returns the point under the pin |
 | `lib/steps/` | One widget per step (`incident_step.dart`, `people_step.dart`, `evidence_step.dart`, `cover_step.dart`, `review_step.dart`) and `ready_screen.dart` |
 | `lib/claim_pack.dart` | `ClaimPack`: the notice, summary and evidence list as sections, which step 5 shows, and `toPdf`, which adds one page per photograph |
-| `lib/theme.dart` | The light and dark Material 3 themes, built from one teal seed colour (#087A64) in the system font. The bundled Nunito font is only for the PDF |
+| `lib/theme.dart` | The light and dark Material 3 themes, built from one teal seed colour (#087A64) in the system font. Component themes give buttons, cards, chips and inputs the Figma shapes and sizes, with colours only from the scheme's roles. The bundled Nunito font is only for the PDF |
 
 ### Journey
 
