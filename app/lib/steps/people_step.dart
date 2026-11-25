@@ -134,11 +134,10 @@ class PeopleStep extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           if (claim != null) ...[
-            for (final (index, vehicle) in claim.vehicles.indexed)
-              ...[
-                _VehicleCard(vehicle: vehicle, first: index == 0),
-                const SizedBox(height: 14),
-              ],
+            for (final (index, vehicle) in claim.vehicles.indexed) ...[
+              _VehicleCard(vehicle: vehicle, first: index == 0),
+              const SizedBox(height: 14),
+            ],
             for (final person in claim.people)
               if (person.role != 'witness') ...[
                 _PersonCard(person: person),
