@@ -135,11 +135,16 @@ class PeopleStep extends StatelessWidget {
           const SizedBox(height: 14),
           if (claim != null) ...[
             for (final (index, vehicle) in claim.vehicles.indexed)
-              _VehicleCard(vehicle: vehicle, first: index == 0),
+              ...[
+                _VehicleCard(vehicle: vehicle, first: index == 0),
+                const SizedBox(height: 14),
+              ],
             for (final person in claim.people)
-              if (person.role != 'witness') _PersonCard(person: person),
+              if (person.role != 'witness') ...[
+                _PersonCard(person: person),
+                const SizedBox(height: 14),
+              ],
           ],
-          const SizedBox(height: 2),
           OutlinedButton.icon(
             onPressed: claim == null ? null : () => _add(context, claim),
             icon: const Icon(Icons.add, size: 18),
@@ -186,6 +191,7 @@ class _VehicleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -237,6 +243,7 @@ class _PersonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

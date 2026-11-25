@@ -175,27 +175,16 @@ class _EvidenceStepState extends State<EvidenceStep> {
             ),
           ],
           const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  'Witnesses & footage',
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+          SectionTitle(
+            'Witnesses & footage',
+            actions: [
+              if (claim != null) ...[
+                TitleAction('Add witness', () => _addWitness(claim)),
+                TitleAction(
+                  'Add dashcam reference',
+                  () => _addDashcamRef(claim),
                 ),
-              ),
-              if (claim != null)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _TitleAction('Add witness', () => _addWitness(claim)),
-                    _TitleAction(
-                      'Add dashcam reference',
-                      () => _addDashcamRef(claim),
-                    ),
-                  ],
-                ),
+              ],
             ],
           ),
           if (claim != null) ..._records(claim),
@@ -309,30 +298,6 @@ class _UploadBlock extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A small text action at the right of a section title.
-class _TitleAction extends StatelessWidget {
-  const _TitleAction(this.label, this.onTap);
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      ),
-    ),
-  );
 }
 
 /// One witness or dashcam reference: a badge, the name or description, and a caption.

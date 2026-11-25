@@ -252,13 +252,20 @@ class ActionLabel extends StatelessWidget {
   );
 }
 
-/// A section title, with an optional small text action at the right.
+/// A small text action at the right of a section title.
+class TitleAction {
+  const TitleAction(this.label, this.onTap);
+
+  final String label;
+  final VoidCallback? onTap;
+}
+
+/// A section title, with optional small text actions at the right, stacked.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.actionLabel, this.onAction});
+  const SectionTitle(this.title, {super.key, this.actions = const []});
 
   final String title;
-  final String? actionLabel;
-  final VoidCallback? onAction;
+  final List<TitleAction> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -274,17 +281,26 @@ class SectionTitle extends StatelessWidget {
             ),
           ),
         ),
-        if (actionLabel != null)
-          InkWell(
-            onTap: onAction,
-            child: Text(
-              actionLabel!,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.primary,
-              ),
-            ),
+        if (actions.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final action in actions)
+                InkWell(
+                  onTap: action.onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Text(
+                      action.label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
       ],
     );
