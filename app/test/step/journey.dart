@@ -27,6 +27,15 @@ Future<void> pumpJourney(WidgetTester tester, {Claim? claim}) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps each step's action button until step 4 is on screen.
+Future<void> walkForwardToStepFour(WidgetTester tester) async {
+  for (var taps = 0; find.text('Step 4 of 5').evaluate().isEmpty; taps++) {
+    expect(taps, lessThan(4), reason: 'the journey should reach step 4');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+  }
+}
+
 /// Taps the back arrow in the header and lets the screen settle.
 Future<void> tapBack(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('header-back')));

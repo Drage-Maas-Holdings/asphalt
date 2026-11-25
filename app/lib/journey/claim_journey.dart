@@ -136,8 +136,11 @@ class _ClaimJourneyState extends State<ClaimJourney> {
           ClaimStep.cover => CoverStep(
             claim: _claim,
             saved: _saved,
+            api: widget.api,
+            save: _save,
             onBack: _back,
             onNext: () => _open(ClaimStep.review),
+            onOpenStep: _open,
           ),
           ClaimStep.review => ReviewStep(
             claim: _claim,
