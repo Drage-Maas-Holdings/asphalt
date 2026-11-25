@@ -8,6 +8,7 @@ import '../steps/cover_step.dart';
 import '../steps/evidence_step.dart';
 import '../steps/incident_step.dart';
 import '../steps/people_step.dart';
+import '../steps/ready_screen.dart';
 import '../steps/review_step.dart';
 import 'steps.dart';
 
@@ -26,7 +27,7 @@ class ClaimJourney extends StatefulWidget {
   final Device device;
 
   /// A claim the home opens. A draft opens at its first missing item, and a claim that is not
-  /// a draft opens on step 5.
+  /// a draft opens the Ready to submit screen.
   final Claim? claim;
 
   /// The home's list, which gains the claim when a new one is created. A journey pumped on
@@ -104,6 +105,17 @@ class _ClaimJourneyState extends State<ClaimJourney> {
 
   @override
   Widget build(BuildContext context) {
+    final claim = _claim;
+    if (claim != null && claim.status != 'draft') {
+      return ReadyScreen(
+        claim: claim,
+        api: widget.api,
+        device: widget.device,
+        save: _save,
+        onBack: () => Navigator.of(context).maybePop(),
+        onEdit: () => _open(ClaimStep.incident),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: switch (_step) {

@@ -71,12 +71,14 @@ void main() {
       await iTap(tester, 'Continue');
       await iSeeText(tester, 'Cover & checklist');
     });
-    testWidgets('''A Ready claim opens its review''', (tester) async {
+    testWidgets('''A Ready claim opens Ready to submit''', (tester) async {
       await theAppRemembersAReadyClaim(tester, 'AS-7K3QXM');
       await theAppStarts(tester);
       await iTap(tester, 'AS-7K3QXM');
-      await iSeeText(tester, 'Make claim pack');
-    }, skip: true);
+      await iSeeText(tester, 'Ready to submit');
+      await iTapTheBackArrowInTheHeader(tester);
+      await iSeeText(tester, 'AS-7K3QXM');
+    });
     testWidgets('''A claim the API cannot find stays until Remove''', (
       tester,
     ) async {

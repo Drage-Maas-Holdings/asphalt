@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:asphalt/device.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'fake_api.dart';
 
@@ -21,6 +22,8 @@ class FakeDevice implements Device {
   PickedPhoto? photo;
   Uint8List? shared;
   String? sharedName;
+  Uint8List? shown;
+  String? shownName;
 
   /// Where the phone is, unless [locationProblem] is set.
   LatLng position = const LatLng(-26.1450, 28.0410);
@@ -56,6 +59,16 @@ class FakeDevice implements Device {
   Future<void> sharePdf(Uint8List bytes, String filename) async {
     shared = bytes;
     sharedName = filename;
+  }
+
+  @override
+  Future<void> viewPdf(
+    BuildContext context,
+    Uint8List bytes,
+    String filename,
+  ) async {
+    shown = bytes;
+    shownName = filename;
   }
 
   @override

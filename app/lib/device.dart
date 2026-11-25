@@ -4,6 +4,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 /// A photograph the driver picked, with the type the API judges it by.
@@ -41,6 +42,9 @@ abstract class Device {
 
   Future<void> sharePdf(Uint8List bytes, String filename);
 
+  /// Opens [bytes] in an in-app preview, titled [filename].
+  Future<void> viewPdf(BuildContext context, Uint8List bytes, String filename);
+
   /// Where the phone is now, or [LocationUnavailable] when it cannot say.
   Future<LatLng> locate();
 
@@ -74,6 +78,25 @@ class PhoneDevice implements Device {
   @override
   Future<void> sharePdf(Uint8List bytes, String filename) =>
       Printing.sharePdf(bytes: bytes, filename: filename);
+
+  @override
+  Future<void> viewPdf(BuildContext context, Uint8List bytes, String filename) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(filename)),
+          body: PdfPreview(
+            build: (_) => bytes,
+            allowSharing: false,
+            allowPrinting: false,
+            canChangePageFormat: false,
+            canChangeOrientation: false,
+            canDebug: false,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Future<LatLng> locate() async {

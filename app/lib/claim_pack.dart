@@ -15,7 +15,7 @@ class ClaimPackSection {
 }
 
 /// The claim pack: the preparation-aid notice, a summary of the claim and its evidence list,
-/// which the review step shows and the PDF prints, followed by one page per photograph.
+/// which the PDF prints, followed by one page per photograph.
 class ClaimPack {
   const ClaimPack({required this.claim, required this.sections});
 

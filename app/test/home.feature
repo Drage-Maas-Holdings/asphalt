@@ -35,12 +35,13 @@ Feature: Claims home
     And I tap {'Continue'}
     Then I see {'Cover & checklist'} text
 
-  @scenarioParams: skip: true
-  Scenario: A Ready claim opens its review
+  Scenario: A Ready claim opens Ready to submit
     Given the app remembers a Ready claim {'AS-7K3QXM'}
     When the app starts
     And I tap {'AS-7K3QXM'}
-    Then I see {'Make claim pack'} text
+    Then I see {'Ready to submit'} text
+    When I tap the back arrow in the header
+    Then I see {'AS-7K3QXM'} text
 
   Scenario: A claim the API cannot find stays until Remove
     Given the app remembers a draft claim {'AS-7K3QXM'}
