@@ -7,8 +7,8 @@ import '../claim.dart';
 import '../claim_pack.dart';
 import '../device.dart';
 
-/// Step 5: what the API says is still missing, the claim pack's summary and evidence list,
-/// and the actions that fit the claim's status.
+/// The review screen: what the API says is still missing, the claim pack's summary and
+/// evidence list, and the actions that fit the claim's status.
 class ReviewStep extends StatefulWidget {
   const ReviewStep({
     super.key,
