@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -175,18 +176,29 @@ class _EvidenceStepState extends State<EvidenceStep> {
             ),
           ],
           const SizedBox(height: 18),
-          SectionTitle(
-            'Witnesses & footage',
-            actions: [
-              if (claim != null) ...[
-                TitleAction('Add witness', () => _addWitness(claim)),
-                TitleAction(
-                  'Add dashcam reference',
-                  () => _addDashcamRef(claim),
+          const SectionTitle('Witnesses & footage'),
+          if (claim != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _SquareAction(
+                    icon: Icons.person_add_alt_1,
+                    label: 'Add witness',
+                    onTap: () => _addWitness(claim),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _SquareAction(
+                    icon: Icons.videocam_outlined,
+                    label: 'Add dashcam reference',
+                    onTap: () => _addDashcamRef(claim),
+                  ),
                 ),
               ],
-            ],
-          ),
+            ),
+          ],
           if (claim != null) ..._records(claim),
           const SizedBox(height: 18),
           const InfoBlock(
@@ -296,6 +308,72 @@ class _UploadBlock extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A large square button with an icon over its label, for adding a witness or a dashcam
+/// reference. It grows taller when a large font needs more lines.
+class _SquareAction extends StatelessWidget {
+  const _SquareAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// The widest a button gets, so it stays a sensible size on a wide screen.
+  static const _maxSide = 180.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(14);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = math.min(constraints.maxWidth, _maxSide);
+        return Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: side),
+            child: SizedBox(
+              width: side,
+              child: Material(
+                color: scheme.surfaceContainerLowest,
+                shape: RoundedRectangleBorder(
+                  borderRadius: radius,
+                  side: BorderSide(color: scheme.outlineVariant),
+                ),
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: radius,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icon, size: 30, color: scheme.primary),
+                        const SizedBox(height: 10),
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

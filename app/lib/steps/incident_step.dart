@@ -20,8 +20,9 @@ const incidentTypes = {
 };
 
 /// Step 1, incident details: the date, time, location and incident type, all required, the
-/// optional brief description and the safety block. A new claim starts with no date or time. The first save creates the
-/// claim and later saves replace its accident details.
+/// optional brief description and the safety block. A new claim starts with the accident
+/// date and time set to now. The first save creates the claim and later saves replace its
+/// accident details.
 class IncidentStep extends StatefulWidget {
   const IncidentStep({
     super.key,
@@ -47,8 +48,8 @@ class IncidentStep extends StatefulWidget {
 }
 
 class _IncidentStepState extends State<IncidentStep> {
-  DateTime? _date;
-  TimeOfDay? _time;
+  late DateTime _date;
+  late TimeOfDay _time;
   late final TextEditingController _location;
   late final TextEditingController _description;
   String? _incidentType;
@@ -58,9 +59,9 @@ class _IncidentStepState extends State<IncidentStep> {
   @override
   void initState() {
     super.initState();
-    final occurredAt = widget.claim?.occurredAt;
-    _date = occurredAt == null ? null : DateUtils.dateOnly(occurredAt);
-    _time = occurredAt == null ? null : TimeOfDay.fromDateTime(occurredAt);
+    final occurredAt = widget.claim?.occurredAt ?? DateTime.now();
+    _date = DateUtils.dateOnly(occurredAt);
+    _time = TimeOfDay.fromDateTime(occurredAt);
     _location = TextEditingController(text: widget.claim?.location ?? '');
     _description = TextEditingController(text: widget.claim?.description ?? '');
     _incidentType = widget.claim?.incidentType;
@@ -80,7 +81,7 @@ class _IncidentStepState extends State<IncidentStep> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date ?? now,
+      initialDate: _date,
       firstDate: DateTime(now.year - 5),
       lastDate: now,
     );
@@ -89,19 +90,13 @@ class _IncidentStepState extends State<IncidentStep> {
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _time ?? TimeOfDay.fromDateTime(DateTime.now()),
-    );
+    final picked = await showTimePicker(context: context, initialTime: _time);
     if (picked == null) return;
     setState(() => _time = picked);
   }
 
   bool get _complete =>
-      _date != null &&
-      _time != null &&
-      _location.text.trim().isNotEmpty &&
-      _incidentType != null;
+      _location.text.trim().isNotEmpty && _incidentType != null;
 
   /// Fills the location field with the address of where the phone is, or says why it cannot
   /// and leaves the field as it was.
@@ -153,11 +148,11 @@ class _IncidentStepState extends State<IncidentStep> {
     }
     final claim = widget.claim;
     final occurredAt = DateTime(
-      _date!.year,
-      _date!.month,
-      _date!.day,
-      _time!.hour,
-      _time!.minute,
+      _date.year,
+      _date.month,
+      _date.day,
+      _time.hour,
+      _time.minute,
     );
     final location = _location.text.trim();
     final incidentType = _incidentType!;
@@ -185,8 +180,6 @@ class _IncidentStepState extends State<IncidentStep> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final showDateError = _showErrors && _date == null;
-    final showTimeError = _showErrors && _time == null;
     return StepFrame.step(
       step: ClaimStep.incident,
       claim: widget.claim,
@@ -199,9 +192,12 @@ class _IncidentStepState extends State<IncidentStep> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Tell us what happened. You can update these details at any time.',
-            style: introStyle(context),
+          const InfoBlock(
+            icon: Icons.warning_amber_rounded,
+            title: 'Your safety comes first',
+            body:
+                'If anyone is injured or in danger, contact emergency services '
+                'before continuing.',
           ),
           const SizedBox(height: 14),
           Row(
@@ -210,17 +206,11 @@ class _IncidentStepState extends State<IncidentStep> {
               Expanded(
                 child: _Labelled(
                   label: 'Accident date',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _PickerBox(
-                        key: const Key('date-button'),
-                        value: _date == null ? '' : formatClaimDay(_date!),
-                        icon: Icons.calendar_today,
-                        onTap: _pickDate,
-                      ),
-                      if (showDateError) _error(context, 'Choose the date'),
-                    ],
+                  child: _PickerBox(
+                    key: const Key('date-button'),
+                    value: formatClaimDay(_date),
+                    icon: Icons.calendar_today,
+                    onTap: _pickDate,
                   ),
                 ),
               ),
@@ -228,20 +218,13 @@ class _IncidentStepState extends State<IncidentStep> {
               Expanded(
                 child: _Labelled(
                   label: 'Time',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _PickerBox(
-                        key: const Key('time-button'),
-                        value: _time == null
-                            ? ''
-                            : '${_time!.hour.toString().padLeft(2, '0')}:'
-                                  '${_time!.minute.toString().padLeft(2, '0')}',
-                        icon: Icons.schedule,
-                        onTap: _pickTime,
-                      ),
-                      if (showTimeError) _error(context, 'Choose the time'),
-                    ],
+                  child: _PickerBox(
+                    key: const Key('time-button'),
+                    value:
+                        '${_time.hour.toString().padLeft(2, '0')}:'
+                        '${_time.minute.toString().padLeft(2, '0')}',
+                    icon: Icons.schedule,
+                    onTap: _pickTime,
                   ),
                 ),
               ),
@@ -317,13 +300,6 @@ class _IncidentStepState extends State<IncidentStep> {
             ),
           ),
           const SizedBox(height: 14),
-          const InfoBlock(
-            icon: Icons.warning_amber_rounded,
-            title: 'Your safety comes first',
-            body:
-                'If anyone is injured or in danger, contact emergency services '
-                'before continuing.',
-          ),
         ],
       ),
     );

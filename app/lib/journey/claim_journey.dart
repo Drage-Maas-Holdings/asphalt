@@ -41,6 +41,7 @@ class ClaimJourney extends StatefulWidget {
 class _ClaimJourneyState extends State<ClaimJourney> {
   Claim? _claim;
   late ClaimStep _step;
+  late PageController _pages;
   bool _saved = false;
   bool _saving = false;
 
@@ -54,6 +55,13 @@ class _ClaimJourneyState extends State<ClaimJourney> {
         : claim.status != 'draft'
         ? ClaimStep.review
         : resumeStep(claim);
+    _pages = PageController(initialPage: _step.index);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
   }
 
   /// Runs one write for a step, remembers a new claim's id, and shows a failure while
@@ -81,7 +89,22 @@ class _ClaimJourneyState extends State<ClaimJourney> {
     }
   }
 
-  void _open(ClaimStep step) => setState(() => _step = step);
+  /// Opens a step, sliding to its page. When the page view is not on screen, as on the Ready
+  /// to submit screen, the controller is rebuilt so the next page view starts on this step.
+  void _open(ClaimStep step) {
+    if (step == _step) return;
+    setState(() => _step = step);
+    if (_pages.hasClients) {
+      _pages.animateToPage(
+        step.index,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      _pages.dispose();
+      _pages = PageController(initialPage: step.index);
+    }
+  }
 
   /// The back arrow opens the previous step, and from step 1 it closes the journey.
   void _back() {
@@ -109,50 +132,57 @@ class _ClaimJourneyState extends State<ClaimJourney> {
     }
     return Scaffold(
       body: SafeArea(
-        child: switch (_step) {
-          ClaimStep.incident => IncidentStep(
-            claim: _claim,
-            saved: _saved,
-            api: widget.api,
-            device: widget.device,
-            save: _save,
-            onBack: _back,
-            onNext: () => _open(ClaimStep.people),
-          ),
-          ClaimStep.people => PeopleStep(
-            claim: _claim,
-            saved: _saved,
-            api: widget.api,
-            save: _save,
-            onBack: _back,
-            onNext: () => _open(ClaimStep.evidence),
-          ),
-          ClaimStep.evidence => EvidenceStep(
-            claim: _claim,
-            saved: _saved,
-            api: widget.api,
-            device: widget.device,
-            save: _save,
-            onBack: _back,
-            onNext: () => _open(ClaimStep.cover),
-          ),
-          ClaimStep.cover => CoverStep(
-            claim: _claim,
-            saved: _saved,
-            api: widget.api,
-            save: _save,
-            onBack: _back,
-            onNext: () => _open(ClaimStep.review),
-            onOpenStep: _open,
-          ),
-          ClaimStep.review => ReviewStep(
-            claim: _claim,
-            saved: _saved,
-            api: widget.api,
-            save: _save,
-            onBack: _back,
-          ),
-        },
+        child: PageView(
+          controller: _pages,
+          onPageChanged: (index) {
+            final step = ClaimStep.values[index];
+            if (step != _step) setState(() => _step = step);
+          },
+          children: [
+            IncidentStep(
+              claim: _claim,
+              saved: _saved,
+              api: widget.api,
+              device: widget.device,
+              save: _save,
+              onBack: _back,
+              onNext: () => _open(ClaimStep.people),
+            ),
+            PeopleStep(
+              claim: _claim,
+              saved: _saved,
+              api: widget.api,
+              save: _save,
+              onBack: _back,
+              onNext: () => _open(ClaimStep.evidence),
+            ),
+            EvidenceStep(
+              claim: _claim,
+              saved: _saved,
+              api: widget.api,
+              device: widget.device,
+              save: _save,
+              onBack: _back,
+              onNext: () => _open(ClaimStep.cover),
+            ),
+            CoverStep(
+              claim: _claim,
+              saved: _saved,
+              api: widget.api,
+              save: _save,
+              onBack: _back,
+              onNext: () => _open(ClaimStep.review),
+              onOpenStep: _open,
+            ),
+            ReviewStep(
+              claim: _claim,
+              saved: _saved,
+              api: widget.api,
+              save: _save,
+              onBack: _back,
+            ),
+          ],
+        ),
       ),
     );
   }

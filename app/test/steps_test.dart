@@ -10,6 +10,10 @@ import './step/i_fill_in_step1.dart';
 import './step/i_tap.dart';
 import './step/i_see_text.dart';
 import './step/starts_with_the_danger_icon.dart';
+import './step/the_accident_date_and_time_are_now.dart';
+import './step/is_above.dart';
+import './step/the_action_button_is_logo_green_with_black_text.dart';
+import './step/the_filled_part_of_the_progress_bar_is_logo_green.dart';
 import './step/a_draft_claim_on_step1_and_the_api_cannot_be_reached.dart';
 import './step/i_type.dart';
 import './step/the_location_field_holds.dart';
@@ -17,6 +21,8 @@ import './step/i_dont_see.dart';
 import './step/a_complete_draft_claim.dart';
 import './step/i_tap_the_back_arrow_in_the_header_until_step3.dart';
 import './step/i_tap_the_back_arrow_in_the_header.dart';
+import './step/a_draft_claim_on_step3.dart';
+import './step/i_swipe.dart';
 import './step/step1_on_a360_x640_screen_with_the_keyboard300_high.dart';
 import './step/is_inside_the_visible_area.dart';
 import './step/the_step_has_a_scroll_view.dart';
@@ -58,6 +64,20 @@ void main() {
       await iSeeText(tester, 'AS-7K3QXM');
       await iSeeText(tester, 'Saved');
     });
+    testWidgets('''Step 1 opens with the accident date and time set to now''', (
+      tester,
+    ) async {
+      await aNewJourney(tester);
+      await theAccidentDateAndTimeAreNow(tester);
+      await isAbove(tester, 'Your safety comes first', 'Accident date');
+    });
+    testWidgets('''The action button and progress bar use the logo green''', (
+      tester,
+    ) async {
+      await aNewJourney(tester);
+      await theActionButtonIsLogoGreenWithBlackText(tester);
+      await theFilledPartOfTheProgressBarIsLogoGreen(tester);
+    });
     testWidgets(
       '''A failed save keeps the answers and drops the Saved badge''',
       (tester) async {
@@ -74,6 +94,13 @@ void main() {
       await iTapTheBackArrowInTheHeaderUntilStep3(tester);
       await iTapTheBackArrowInTheHeader(tester);
       await iSeeText(tester, 'Step 2 of 5');
+    });
+    testWidgets('''Swiping moves between steps''', (tester) async {
+      await aDraftClaimOnStep3(tester);
+      await iSwipe(tester, 'left');
+      await iSeeText(tester, 'Step 4 of 5');
+      await iSwipe(tester, 'right');
+      await iSeeText(tester, 'Step 3 of 5');
     });
     testWidgets('''The button stays in view with the keyboard open''', (
       tester,
@@ -105,8 +132,6 @@ void main() {
     testWidgets('''Empty required fields show errors''', (tester) async {
       await aNewJourney(tester);
       await iTap(tester, 'Save & continue');
-      await iSeeText(tester, 'Choose the date');
-      await iSeeText(tester, 'Choose the time');
       await iSeeText(tester, 'Enter the location');
       await iSeeText(tester, 'Choose what happened');
       await theApiReceivedNoRequest(tester);

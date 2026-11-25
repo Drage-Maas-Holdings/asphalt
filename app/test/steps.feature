@@ -23,6 +23,16 @@ Feature: Claim steps
     And I see {'AS-7K3QXM'} text
     And I see {'Saved'} text
 
+  Scenario: Step 1 opens with the accident date and time set to now
+    Given a new journey
+    Then the accident date and time are now
+    And {'Your safety comes first'} is above {'Accident date'}
+
+  Scenario: The action button and progress bar use the logo green
+    Given a new journey
+    Then the action button is logo green with black text
+    And the filled part of the progress bar is logo green
+
   Scenario: A failed save keeps the answers and drops the Saved badge
     Given a draft claim on step 1 and the API cannot be reached
     When I type {'M1 North, Grayston exit'}
@@ -36,6 +46,13 @@ Feature: Claim steps
     When I tap the back arrow in the header until step 3
     And I tap the back arrow in the header
     Then I see {'Step 2 of 5'} text
+
+  Scenario: Swiping moves between steps
+    Given a draft claim on step 3
+    When I swipe {'left'}
+    Then I see {'Step 4 of 5'} text
+    When I swipe {'right'}
+    Then I see {'Step 3 of 5'} text
 
   Scenario: The button stays in view with the keyboard open
     Given step 1 on a 360 x 640 screen with the keyboard 300 high
@@ -54,9 +71,7 @@ Feature: Claim steps
   Scenario: Empty required fields show errors
     Given a new journey
     When I tap {'Save & continue'}
-    Then I see {'Choose the date'} text
-    And I see {'Choose the time'} text
-    And I see {'Enter the location'} text
+    Then I see {'Enter the location'} text
     And I see {'Choose what happened'} text
     And the API received no request
 

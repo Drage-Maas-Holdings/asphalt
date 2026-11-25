@@ -13,6 +13,12 @@ Feature: Claims home
     Then I see {'No claims yet'} text
     And I see {'Start a claim'} text
 
+  Scenario: The app bar shows the logo and the brand green
+    Given the API has no claims
+    When the app starts
+    Then I see the logo next to {'Asphalt'}
+    And the app bar is logo green with black text
+
   Scenario: Start a claim adds it to the home
     Given the API has no claims
     When the app starts

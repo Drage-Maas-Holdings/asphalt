@@ -13,6 +13,10 @@ Feature: Evidence
     Then I see {'JPG or PNG · Up to 8 MB each'} text
     And {'Keep your original recordings'} starts with the information icon
 
+  Scenario: The add buttons are square and sit side by side
+    Given a draft claim on step 3
+    Then the add buttons are square and side by side
+
   Scenario: A witness and a dashcam reference are added
     Given a draft claim on step 3
     When I add the witness {'Lee Naidoo'} through its form

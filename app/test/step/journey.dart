@@ -1,5 +1,6 @@
 import 'package:asphalt/claim.dart';
 import 'package:asphalt/journey/claim_journey.dart';
+import 'package:asphalt/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,7 @@ void setUpJourney() {
 Future<void> pumpJourney(WidgetTester tester, {Claim? claim}) async {
   await tester.pumpWidget(
     MaterialApp(
+      theme: lightTheme,
       home: ClaimJourney(api: fakeApi.client, device: fakeDevice, claim: claim),
     ),
   );

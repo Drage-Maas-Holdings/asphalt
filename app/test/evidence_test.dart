@@ -11,6 +11,7 @@ import './step/the_phone_picked_from_the_gallery.dart';
 import './step/step3_shows1_photograph.dart';
 import './step/i_see_text.dart';
 import './step/starts_with_the_information_icon.dart';
+import './step/the_add_buttons_are_square_and_side_by_side.dart';
 import './step/i_add_the_witness_through_its_form.dart';
 import './step/i_add_the_dashcam_reference_through_its_form.dart';
 import './step/the_api_stored_a_witness_and_the_dashcam_reference.dart';
@@ -36,6 +37,12 @@ void main() {
         tester,
         'Keep your original recordings',
       );
+    });
+    testWidgets('''The add buttons are square and sit side by side''', (
+      tester,
+    ) async {
+      await aDraftClaimOnStep3(tester);
+      await theAddButtonsAreSquareAndSideBySide(tester);
     });
     testWidgets('''A witness and a dashcam reference are added''', (
       tester,

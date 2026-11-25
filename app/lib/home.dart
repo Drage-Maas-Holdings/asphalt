@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
@@ -5,6 +6,7 @@ import 'claim.dart';
 import 'device.dart';
 import 'journey/claim_journey.dart';
 import 'remembered_claims.dart';
+import 'theme.dart';
 
 /// The app's first screen: this phone's claims by accident date, newest first. A claim opens
 /// in the journey, and the list reloads when the journey is popped. A claim the API cannot
@@ -102,7 +104,26 @@ class _ClaimsHomeState extends State<ClaimsHome> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Asphalt'),
+        backgroundColor: asphaltGreen,
+        foregroundColor: Colors.black,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/asphalt_logo.png',
+              key: const Key('app-logo'),
+              width: 28,
+              height: 28,
+              filterQuality: FilterQuality.medium,
+            ),
+            const SizedBox(width: 10),
+            const Text('Asphalt'),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Start a claim',

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../claim.dart';
+import '../theme.dart';
 import 'steps.dart';
 
 /// The frame every step uses: the header with the back arrow and the Saved pill, the step's
@@ -165,6 +166,7 @@ class StepFrame extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Row(
+                key: const Key('step-progress'),
                 children: [
                   for (var number = 1; number <= 5; number++) ...[
                     if (number > 1) const SizedBox(width: 5),
@@ -173,7 +175,7 @@ class StepFrame extends StatelessWidget {
                         height: 4,
                         decoration: BoxDecoration(
                           color: number <= filled
-                              ? scheme.primary
+                              ? asphaltGreen
                               : scheme.outlineVariant,
                           borderRadius: BorderRadius.circular(2),
                         ),

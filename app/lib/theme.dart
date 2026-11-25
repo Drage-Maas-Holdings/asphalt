@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 /// The one teal seed colour both schemes come from.
 const _seedColor = Color(0xFF087A64);
 
+/// The green in the app's logo, used for the app bar, the primary buttons and the step
+/// progress bar.
+const asphaltGreen = Color(0xFF00BF63);
+
 /// The app's light Material 3 scheme, in the system font.
 final lightTheme = _theme(Brightness.light);
 
@@ -20,6 +24,9 @@ ThemeData _theme(Brightness brightness) {
   final buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(12),
   );
+  final accentForeground = brightness == Brightness.light
+      ? Colors.black
+      : asphaltGreen;
   final inputBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(10),
     borderSide: BorderSide(color: scheme.outlineVariant),
@@ -29,6 +36,8 @@ ThemeData _theme(Brightness brightness) {
     scaffoldBackgroundColor: scheme.surface,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: asphaltGreen,
+        foregroundColor: Colors.black,
         minimumSize: const Size.fromHeight(50),
         shape: buttonShape,
         textStyle: buttonLabel,
@@ -36,6 +45,8 @@ ThemeData _theme(Brightness brightness) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        foregroundColor: accentForeground,
+        side: const BorderSide(color: asphaltGreen, width: 1.5),
         minimumSize: const Size.fromHeight(50),
         shape: buttonShape,
         textStyle: buttonLabel,

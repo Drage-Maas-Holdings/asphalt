@@ -10,6 +10,8 @@ import './step/is_above.dart';
 import './step/each_row_shows_its_place_date_and.dart';
 import './step/the_api_has_no_claims.dart';
 import './step/i_see_text.dart';
+import './step/i_see_the_logo_next_to.dart';
+import './step/the_app_bar_is_logo_green_with_black_text.dart';
 import './step/i_tap.dart';
 import './step/i_fill_in_step1.dart';
 import './step/i_go_back_to_the_home.dart';
@@ -46,6 +48,14 @@ void main() {
       await theAppStarts(tester);
       await iSeeText(tester, 'No claims yet');
       await iSeeText(tester, 'Start a claim');
+    });
+    testWidgets('''The app bar shows the logo and the brand green''', (
+      tester,
+    ) async {
+      await theApiHasNoClaims(tester);
+      await theAppStarts(tester);
+      await iSeeTheLogoNextTo(tester, 'Asphalt');
+      await theAppBarIsLogoGreenWithBlackText(tester);
     });
     testWidgets('''Start a claim adds it to the home''', (tester) async {
       await theApiHasNoClaims(tester);
