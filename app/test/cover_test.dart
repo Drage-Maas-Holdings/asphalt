@@ -4,22 +4,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import './step/a_draft_claim_missing_and_on_step4.dart';
+import './step/a_draft_claim_missing_on_step4.dart';
 import './step/i_tap.dart';
 import './step/i_enter_in_the_field.dart';
 import './step/i_see_text.dart';
 import './step/the_api_stored_and_with_the_location.dart';
 import './step/the_checklist_ticks.dart';
 import './step/the_checklist_does_not_tick.dart';
-import './step/a_draft_claim_missing_on_step4.dart';
 
 void main() {
   group('''Cover and checklist''', () {
     testWidgets('''The cover details are edited''', (tester) async {
-      await aDraftClaimMissingAndOnStep4(
+      await aDraftClaimMissingOnStep4(
         tester,
-        "the insurer's name",
-        'the policy number',
+        "the insurer's name and the policy number",
       );
       await iTap(tester, 'Edit');
       await iEnterInTheField(tester, 'CAS 123/11/2026', 'police-case-field');
@@ -38,10 +36,9 @@ void main() {
       );
     });
     testWidgets('''The checklist ticks what the claim has''', (tester) async {
-      await aDraftClaimMissingAndOnStep4(
+      await aDraftClaimMissingOnStep4(
         tester,
-        "the insurer's name",
-        'the policy number',
+        "the insurer's name and the policy number",
       );
       await theChecklistTicks(tester, 'Vehicle');
       await theChecklistTicks(tester, 'Driver');
@@ -57,10 +54,9 @@ void main() {
       await iSeeText(tester, 'Step 5 of 5');
     });
     testWidgets('''Resolve opens the first missing item''', (tester) async {
-      await aDraftClaimMissingAndOnStep4(
+      await aDraftClaimMissingOnStep4(
         tester,
-        'an accident photograph',
-        'the policy number',
+        'an accident photograph and the policy number',
       );
       await iTap(tester, 'Resolve outstanding item');
       await iSeeText(tester, 'Step 3 of 5');

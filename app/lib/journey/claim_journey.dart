@@ -73,22 +73,12 @@ class _ClaimJourneyState extends State<ClaimJourney> {
       return true;
     } on ApiException catch (error) {
       if (!mounted) return false;
-      _show(error);
+      showApiError(context, error);
       setState(() => _saved = false);
       return false;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  void _show(ApiException error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error.status == 0 ? error.title : error.detail ?? error.toString(),
-        ),
-      ),
-    );
   }
 
   void _open(ClaimStep step) => setState(() => _step = step);

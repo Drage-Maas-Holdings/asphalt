@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 
 import 'claim.dart';
 
@@ -17,6 +18,18 @@ class ApiException implements Exception {
   @override
   String toString() =>
       detail == null || detail!.isEmpty ? title : '$title: $detail';
+}
+
+/// Shows [error] in a snackbar. A request that got no answer shows its title, and an error
+/// answer shows the API's detail when it has one.
+void showApiError(BuildContext context, ApiException error) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        error.status == 0 ? error.title : error.detail ?? error.toString(),
+      ),
+    ),
+  );
 }
 
 /// The only code that talks to the backend. Widgets call its methods and never build URLs.

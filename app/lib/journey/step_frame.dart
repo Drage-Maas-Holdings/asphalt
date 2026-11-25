@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../claim.dart';
 import 'steps.dart';
 
-/// The frame every step uses: the claim header with the back arrow, the step's place and
-/// heading, a scrolling body, and the step's action button fixed at the bottom. Only step 4
-/// shows the saved line under the button.
+/// The frame every step uses: the header with the back arrow and the Saved pill, the step's
+/// place and progress bar, a scrolling body that opens with the step's heading, and the
+/// step's action button fixed at the bottom with an optional footer under it.
 class StepFrame extends StatelessWidget {
   const StepFrame({
     super.key,
@@ -15,12 +15,13 @@ class StepFrame extends StatelessWidget {
     required this.onBack,
     required this.action,
     required this.body,
+    this.footer,
   });
 
   final ClaimStep step;
   final Claim? claim;
 
-  /// Whether the last save succeeded, which shows the "Saved" badge.
+  /// Whether the last save succeeded, which shows the "Saved" pill.
   final bool saved;
 
   final VoidCallback onBack;
@@ -30,82 +31,272 @@ class StepFrame extends StatelessWidget {
 
   final Widget body;
 
+  /// A widget under the action button, such as a line of small print.
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final small = theme.textTheme.labelSmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
-          child: Row(
-            children: [
-              IconButton(
-                key: const Key('header-back'),
-                tooltip: 'Back',
-                onPressed: onBack,
-                icon: const Icon(Icons.arrow_back),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      claim == null ? 'New claim' : 'Claim',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    if (claim != null)
-                      Text(claim!.reference, style: theme.textTheme.bodySmall),
-                  ],
+        SizedBox(
+          height: 64,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              children: [
+                IconButton(
+                  key: const Key('header-back'),
+                  tooltip: 'Back',
+                  onPressed: onBack,
+                  icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                 ),
-              ),
-              if (saved)
-                Text(
-                  'Saved',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.primary,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          claim == null ? 'New claim' : 'Claim',
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (claim != null) ...[
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            claim!.reference,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-            ],
+                if (saved)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'Saved',
+                      style: small?.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Step ${step.number} of 5',
-                style: theme.textTheme.labelMedium,
+              Row(
+                children: [
+                  Text('Step ${step.number} of 5', style: _stepLabel(theme)),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      '\u00b7 ${step.subtitle}',
+                      overflow: TextOverflow.ellipsis,
+                      style: _stepLabel(theme),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(step.subtitle, style: theme.textTheme.bodyMedium),
-              Text(step.title, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var number = 1; number <= 5; number++) ...[
+                    if (number > 1) const SizedBox(width: 5),
+                    Expanded(
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: number <= step.number
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
         Expanded(
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-              child: body,
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    step.title,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  body,
+                ],
+              ),
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: action,
+        ColoredBox(
+          color: scheme.surfaceContainerLowest,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                action,
+                if (footer != null) ...[const SizedBox(height: 8), footer!],
+              ],
+            ),
+          ),
         ),
-        if (step == ClaimStep.cover)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+      ],
+    );
+  }
+}
+
+TextStyle? _stepLabel(ThemeData theme) => theme.textTheme.labelSmall?.copyWith(
+  fontSize: 11,
+  fontWeight: FontWeight.w500,
+  color: theme.colorScheme.onSurfaceVariant,
+);
+
+/// A button label with a trailing chevron, for the action bar's filled button.
+class ActionLabel extends StatelessWidget {
+  const ActionLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(child: Text(text, textAlign: TextAlign.center)),
+      const SizedBox(width: 6),
+      const Icon(Icons.chevron_right, size: 18),
+    ],
+  );
+}
+
+/// A section title, with an optional small text action at the right.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.title, {super.key, this.actionLabel, this.onAction});
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        if (actionLabel != null)
+          InkWell(
+            onTap: onAction,
             child: Text(
-              'Your progress is saved automatically',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
+              actionLabel!,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.primary,
+              ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A tinted block with an optional leading icon, title and body, in the primary tint.
+class InfoBlock extends StatelessWidget {
+  const InfoBlock({super.key, required this.body, this.title, this.icon});
+
+  final String body;
+  final String? title;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, color: color),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null)
+                  Text(
+                    title!,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                Text(
+                  body,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

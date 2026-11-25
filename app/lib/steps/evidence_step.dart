@@ -139,7 +139,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
       onBack: widget.onBack,
       action: FilledButton(
         onPressed: widget.onNext,
-        child: Text(ClaimStep.evidence.button),
+        child: ActionLabel(ClaimStep.evidence.button),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

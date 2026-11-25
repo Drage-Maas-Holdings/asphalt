@@ -59,7 +59,7 @@ class _ReadyScreenState extends State<ReadyScreen> {
         await widget.device.viewPdf(context, bytes, filename);
       }
     } on ApiException catch (error) {
-      if (mounted) _show(error);
+      if (mounted) showApiError(context, error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -96,16 +96,6 @@ class _ReadyScreenState extends State<ReadyScreen> {
       () => widget.api.moveClaim(claim.id, 'draft'),
     );
     if (moved && mounted) widget.onEdit();
-  }
-
-  void _show(ApiException error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error.status == 0 ? error.title : error.detail ?? error.toString(),
-        ),
-      ),
-    );
   }
 
   @override

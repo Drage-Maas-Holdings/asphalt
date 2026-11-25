@@ -82,7 +82,15 @@ class CoverStep extends StatelessWidget {
       onBack: onBack,
       action: FilledButton(
         onPressed: onNext,
-        child: Text(ClaimStep.cover.button),
+        child: ActionLabel(ClaimStep.cover.button),
+      ),
+      footer: Text(
+        'Your progress is saved automatically',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontSize: 11,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -4,7 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import './step/a_complete_draft_claim_on_step5.dart';
+import './step/a_complete_draft_claim_on_step.dart';
 import './step/i_see_the_tick_box_unticked.dart';
 import './step/a_draft_claim_missing_on_step5.dart';
 import './step/the_box_is.dart';
@@ -17,7 +17,7 @@ import './step/the_api_holds_the_claim_as_ready.dart';
 void main() {
   group('''Review claim''', () {
     testWidgets('''The confirm block has the declaration''', (tester) async {
-      await aCompleteDraftClaimOnStep5(tester);
+      await aCompleteDraftClaimOnStep(tester, 5);
       await iSeeTheTickBoxUnticked(
         tester,
         'I confirm these details are accurate to the best of my knowledge.',
@@ -42,7 +42,7 @@ void main() {
       },
     );
     testWidgets('''Generate moves the claim to Ready''', (tester) async {
-      await aCompleteDraftClaimOnStep5(tester);
+      await aCompleteDraftClaimOnStep(tester, 5);
       await iTickTheDeclaration(tester);
       await iTap(tester, 'Generate PDF claim pack');
       await theApiHoldsTheClaimAsReady(tester);

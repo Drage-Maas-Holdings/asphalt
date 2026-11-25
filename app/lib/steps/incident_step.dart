@@ -191,7 +191,7 @@ class _IncidentStepState extends State<IncidentStep> {
       onBack: widget.onBack,
       action: FilledButton(
         onPressed: _saveAndContinue,
-        child: Text(ClaimStep.incident.button),
+        child: ActionLabel(ClaimStep.incident.button),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

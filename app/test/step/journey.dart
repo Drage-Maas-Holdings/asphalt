@@ -78,3 +78,14 @@ Future<void> fillInStepOne(
   await tester.tap(find.text(journeyIncident));
   await tester.pumpAndSettle();
 }
+
+/// Opens a draft claim missing [missing] against an API that cannot be reached.
+Future<void> pumpDraftWithUnreachableApi(
+  WidgetTester tester, {
+  required List<String> missing,
+}) async {
+  final claim = claimJson(missing: missing);
+  fakeApi = FakeClaimsApi(claims: [claim], reachable: false);
+  fakeDevice = FakeDevice();
+  await pumpJourney(tester, claim: Claim.fromJson(claim));
+}

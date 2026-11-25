@@ -123,7 +123,7 @@ class PeopleStep extends StatelessWidget {
       onBack: onBack,
       action: FilledButton(
         onPressed: onNext,
-        child: Text(ClaimStep.people.button),
+        child: ActionLabel(ClaimStep.people.button),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -74,7 +74,7 @@ class _ReviewStepState extends State<ReviewStep> {
             ),
           FilledButton(
             onPressed: ready ? _generate : null,
-            child: Text(ClaimStep.review.button),
+            child: ActionLabel(ClaimStep.review.button),
           ),
         ],
       ),
