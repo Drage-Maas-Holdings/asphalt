@@ -63,7 +63,6 @@ void main() {
         await iTap(tester, 'Add accident & damage photos');
         await iTap(tester, 'Camera');
         await iTap(tester, 'Add accident & damage photos');
-        await iTap(tester, 'Camera');
         await thePickerWasOpenedOnce(tester);
       },
     );

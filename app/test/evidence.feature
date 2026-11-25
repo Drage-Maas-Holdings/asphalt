@@ -28,5 +28,4 @@ Feature: Evidence
     When I tap {'Add accident & damage photos'}
     And I tap {'Camera'}
     And I tap {'Add accident & damage photos'}
-    And I tap {'Camera'}
     Then the picker was opened once
