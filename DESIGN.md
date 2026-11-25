@@ -65,35 +65,44 @@ No route lists claims.
 
 ## App
 
-The app opens on a home that lists this phone's claims. A claim opens in the journey, which asks one question per screen.
+The app opens on a home that lists this phone's claims. A Draft opens in the claim journey, five step screens. A Ready, Sent or Complete claim opens on the Ready to submit screen.
 
 | Module | Holds |
 | --- | --- |
 | `lib/api.dart` | `ApiClient`, `ApiException` |
 | `lib/claim.dart` | `Claim` and its parts, read from the API's JSON, and `statusLabel`, the one map from an API status to Draft, Ready, Sent or Complete |
-| `lib/device.dart` | `Device`: pick a photograph (`image_picker`, at most 2048 px) and share a PDF (`printing`). Tests use a fake |
+| `lib/device.dart` | `Device`: pick a photograph from the camera or the gallery (`image_picker`, at most 2048 px), find the phone's position (`geolocator`), look up an address (`geocoding`, Android's geocoder), show a PDF (`printing`'s `PdfPreview`) and share it. `LocationUnavailable` says whether access was refused or location is off. Tests use a fake |
+| `lib/location.dart` | `placeText(device, point)`: the address of a point, or its coordinates as text, such as "-26.1450, 28.0410", when the geocoder finds none or fails |
+| `lib/config.dart` | `API_BASE_URL`, the map tile address and the user agent the tile requests send |
 | `lib/remembered_claims.dart` | `RememberedClaims`: the list of claim ids under `claim_ids` in `shared_preferences`. It moves the old single `claim_id` into the list, adds an id once and removes one only when the driver asks |
 | `lib/home.dart` | `ClaimsHome`: fetches each remembered claim by id, in parallel, and lists them by accident date, newest first |
-| `lib/journey/` | `ClaimJourney`: the question screens, the Back and Next or Skip bar, the "Anyone else?" screens and the section progress bar. `resumeScreen(claim)` finds the screen for the first item in `missing` |
-| `lib/steps/review_step.dart` | The review screen: status, what is missing, the claim pack's summary and the actions that fit the status |
-| `lib/claim_pack.dart` | `ClaimPack`: the notice, summary and evidence list as sections, which the review shows, and `toPdf`, which adds one page per photograph |
-| `lib/theme.dart` | The light and dark Material 3 themes, built from one blue seed colour in the system font. The bundled Nunito font is only for the PDF |
+| `lib/journey/claim_journey.dart` | `ClaimJourney`: holds the claim, the open step and whether the last save succeeded, and gives each step one `save` that writes through `ApiClient`, remembers a new claim's id and shows a failure |
+| `lib/journey/steps.dart` | `ClaimStep`, the five steps with their titles and button labels, and the readiness table: each of the API's five `missing` phrases with its checklist label and the step that holds it. `resumeStep(claim)` reads it |
+| `lib/journey/step_frame.dart` | `StepFrame`: the claim header (back arrow, "New claim" or "Claim" and the reference, the "Saved" badge), "Step x of 5", the scrolling body and the action button fixed at the bottom |
+| `lib/journey/item_form.dart` | `ItemForm`: the full-screen form for a vehicle, a person, a witness, a dashcam reference and the cover details, with Save at the bottom. It closes only when the save succeeds |
+| `lib/journey/packed_rows.dart` | `packRows`, which puts each pill, longest first, in the first row it fits, and `PackedRows`, which measures its children and lays them out that way |
+| `lib/journey/map_picker.dart` | `MapPicker`: a full-screen `flutter_map` with OpenStreetMap tiles and a pin fixed in the centre. "Use this location" returns the point under the pin |
+| `lib/steps/` | One widget per step (`incident_step.dart`, `people_step.dart`, `evidence_step.dart`, `cover_step.dart`, `review_step.dart`) and `ready_screen.dart` |
+| `lib/claim_pack.dart` | `ClaimPack`: the notice, summary and evidence list as sections, which step 5 shows, and `toPdf`, which adds one page per photograph |
+| `lib/theme.dart` | The light and dark Material 3 themes, built from one teal seed colour (#087A64) in the system font. The bundled Nunito font is only for the PDF |
 
 ### Journey
 
-The questions come in this order: when, where, what happened, then the vehicle (registration, make and model), each person (role, name, phone), photographs, witnesses, dashcam references, the police case number, the insurer, the policy number and the review.
+Each step has the claim header, "Step x of 5" and one action button fixed at the bottom. The body scrolls, so the button stays in view with the keyboard open. Only step 4 shows "Your progress is saved automatically" under its button. The header reads "New claim" until the claim exists, then "Claim" and the reference, with a "Saved" badge while the last save succeeded. The back arrow opens the previous step, and from step 1 the home.
 
-- The claim is created when the third accident question is answered. Nothing is saved before that, and the accident questions cannot be skipped because the API needs all three.
-- Next reads Skip while an answer is empty. Skipping a vehicle or a person drops that item. Once a registration is typed, the make and model cannot be skipped. A vehicle and a person are saved when their last question is answered.
-- After a vehicle, person, photograph, witness or dashcam reference is saved, a screen asks "Anyone else?" with "Yes, add one" and "No, continue". These screens have no Back.
-- Back returns to the previous question of the same item, or to the first question of the previous section. It is hidden on the first vehicle question.
-- A Ready, Sent or Complete claim opens on the review screen with no walk through the questions. "Edit again" turns it back into a Draft.
-- Every question screen has no scroll area, so Back and Next stay in view with the keyboard open. The review screen is a summary and may scroll.
-- A draft opens at the screen for the first item in `missing`, through one table of the five phrases in the app. An unknown phrase opens the review.
+1. Incident details ("Save & continue"): the date, time, location and incident type, all required, and the safety block. A new claim starts with no date or time. Empty fields show an error on tap and nothing is saved. The first save creates the claim and later saves replace the accident details. "Use my location" fills the location from GPS, and "Choose on map" opens `MapPicker` at the phone's position, or at the config's default point without one. Either way the field gets `placeText`. The five incident pills are packed by `PackedRows`, so no pill sits in a later row if it fits in an earlier one, at any width or font scale.
+2. Vehicles & people ("Continue to evidence"): a read-only card per vehicle and person. The first vehicle is "Your vehicle", the rest "Other vehicle", and a person's card shows their role. Witnesses show on step 3. "Add vehicle or person" asks Vehicle or Person, then opens an `ItemForm`.
+3. Evidence ("Continue to cover"): photographs from the camera or the gallery, the hint "JPG or PNG · Up to 8 MB each", and "Witnesses & footage" with the witnesses and dashcam references, each added through an `ItemForm`. A second tap while the picker is open does nothing.
+4. Cover & checklist ("Review claim"): the police case reference, the insurer and the policy number, changed through Edit, and the checklist of the five readiness items, ticked for each one not in `missing`. "Resolve outstanding item" opens the step of the first missing item.
+5. Review claim ("Generate PDF claim pack"): the claim pack's summary and the declaration tick box, which is not stored. The button stays off while anything is missing or the box is unticked, and a line says which. It moves the claim to Ready.
+
+The Ready to submit screen shows the claim pack card, whose footer reads "Ready since", "Sent" or "Complete", the time from `updated_at` and the reference. On a Ready claim, "Return to claim details" sits under it and asks "Edit this claim?". "Edit claim" moves the claim to Draft and opens step 1. "View" opens the PDF in `PdfPreview`, and "Share" opens the share sheet. The PDF is built on the phone each time and never stored. "Next steps" lists three lines of guidance. "I sent it" moves a Ready claim to Sent, and "Mark complete" moves a Sent claim to Complete.
+
+A draft opens at the step holding the first item in `missing`, or step 5 when nothing is missing or the phrase is unknown.
 
 ### Home
 
-The home lists this phone's claims, newest accident first. Each row shows the claim's reference, its accident's place and date, and its status: Draft, Ready, Sent or Complete. The plus button, and the "Start a claim" button on an empty home, open the accident questions. A Draft row has a Continue button that opens the claim at its first missing item. A Ready, Sent or Complete row opens the review.
+The home lists this phone's claims, newest accident first. Each row shows the claim's reference, its accident's place and date, and its status: Draft, Ready, Sent or Complete. The plus button, and the "Start a claim" button on an empty home, open step 1. A Draft row has a Continue button that opens the step holding its first missing item. A Ready, Sent or Complete row opens the Ready to submit screen.
 
 An empty home says "No claims yet" with a "Start a claim" button.
 
@@ -110,7 +119,7 @@ The app works online only. When a call fails, the screen keeps what the driver t
 | Evidence files, disk and memory | `backend/internal/evidence/` | `cd backend && go test -race -run TestName ./internal/evidence/` |
 | Routes | `backend/internal/api/api_test.go` | `cd backend && go test -race -run TestName ./internal/api/` |
 | `ApiClient`, `ClaimPack` | `app/test/*_test.dart` | `cd app && flutter test test/api_test.dart --plain-name 'name'` |
-| `RememberedClaims`, `resumeScreen` | `app/test/*_test.dart` | `cd app && flutter test test/remembered_claims_test.dart --plain-name 'name'` |
+| `RememberedClaims`, `resumeStep`, `packRows`, `placeText` | `app/test/*_test.dart` | `cd app && flutter test test/remembered_claims_test.dart --plain-name 'name'` |
 | Screens | `app/test/*.feature`, with the fake API and fake `Device` in `app/test/step/` | `cd app && flutter test test/home_test.dart` |
 
 The suites go through the queue: `test-queue submit heavy 'make lint && make test'`, and `test-queue submit heavy "make features OUT=$PWD"` after a `.feature` change.

@@ -10,7 +10,6 @@ DEFERRED
 - 25 November 2026 | #9 | Back from the role question and from photographs opens the previous item's first question with its answers cleared, so it shows blank. | Screens ask one question and save on the last, so the earlier answers are gone.
 - 25 November 2026 | #9 | Remember the claim id inside the create call's error handling, so a failed preferences write does not leave a claim the phone forgets. | The write follows the create; a failure is rare.
 - 25 November 2026 | #9 | Reload only the failed row on the home's Retry. | Retry reloads every row; the list is short.
-- 25 November 2026 | #9 | Check that no scroll widget wraps a question screen, not only that no ListView does, and check the status wording on a Ready or Sent row. | The current tests would pass a SingleChildScrollView and cover one status.
 - 25 November 2026 | #9 | Bound the loop in `i_open_the_review_step.dart`. | An unbounded `while (true)` hangs the suite instead of failing it.
 OUT OF SCOPE
 - 24 November 2026 | #1 | Sign-in, accounts and ownership checks. | Not in the first version.
@@ -24,5 +23,9 @@ OUT OF SCOPE
 - 25 November 2026 | #9 | A claim list that survives a reinstall. | Needs sign-in first.
 - 25 November 2026 | #9 | Search and a status filter on the home view. | The list is short for now.
 - 25 November 2026 | #9 | New fields on the claim itself. | This change reshapes the screens, not the claim.
+- 25 November 2026 | #16 | A shortlist on step 2 to pick a vehicle or person from a list instead of typing. | Later issue.
+- 25 November 2026 | #16 | Figma details the claim does not store: police station and report date, cover type, policyholder name, an insured vehicle, a vehicle-driver link, photo groups with captions, a stored declaration and a pack version number. | No new claim fields in #16.
+- 25 November 2026 | #16 | Editing or deleting a vehicle, person, photograph, witness or dashcam reference. | The API has no route for it.
+- 25 November 2026 | #16 | The Inter font and Figma's exact colours. | The theme stays one seed colour in the system font.
 DECISIONS
 NOTES
