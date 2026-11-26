@@ -170,6 +170,7 @@ class _ReviewStepState extends State<ReviewStep> {
             children: [
               Expanded(
                 child: OutlinedButton(
+                  key: const Key('back-button'),
                   onPressed: onBack,
                   child: const Text('Back'),
                 ),
@@ -187,6 +188,7 @@ class _ReviewStepState extends State<ReviewStep> {
       case 'draft':
         return [
           FilledButton(
+            key: const Key('mark-ready-button'),
             onPressed: _busy ? null : () => _move('ready'),
             child: const Text('Mark ready'),
           ),
@@ -194,16 +196,19 @@ class _ReviewStepState extends State<ReviewStep> {
       case 'ready':
         return [
           FilledButton(
+            key: const Key('make-pack-button'),
             onPressed: _busy ? null : _sharePack,
             child: const Text('Make claim pack'),
           ),
           const SizedBox(height: 12),
           FilledButton(
+            key: const Key('sent-button'),
             onPressed: _busy ? null : () => _move('submitted'),
             child: const Text('I sent it'),
           ),
           const SizedBox(height: 4),
           TextButton(
+            key: const Key('edit-again-button'),
             onPressed: _busy ? null : () => _move('draft'),
             child: const Text('Edit again'),
           ),
@@ -211,11 +216,13 @@ class _ReviewStepState extends State<ReviewStep> {
       case 'submitted':
         return [
           FilledButton(
+            key: const Key('make-pack-button'),
             onPressed: _busy ? null : _sharePack,
             child: const Text('Make claim pack'),
           ),
           const SizedBox(height: 12),
           FilledButton(
+            key: const Key('mark-complete-button'),
             onPressed: _busy ? null : () => _move('closed'),
             child: const Text('Mark complete'),
           ),
@@ -223,6 +230,7 @@ class _ReviewStepState extends State<ReviewStep> {
       default:
         return [
           FilledButton(
+            key: const Key('make-pack-button'),
             onPressed: _busy ? null : _sharePack,
             child: const Text('Make claim pack'),
           ),

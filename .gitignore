@@ -5,3 +5,5 @@ backend/server
 *.db
 *.db-shm
 *.db-wal
+# UI flow documents (make shots, flow_pdf.py). Rebuild them from the app.
+reports/ui-flows/

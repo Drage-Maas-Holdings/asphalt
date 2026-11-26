@@ -122,6 +122,7 @@ class RoleQuestion extends StatelessWidget {
       children: [
         for (final entry in personRoles.entries)
           ChoiceChip(
+            key: Key('role-${entry.value}'),
             label: Text(entry.key),
             selected: selected == entry.value,
             onSelected: (_) => onSelected(entry.value),
@@ -150,6 +151,7 @@ class WhatHappenedQuestion extends StatelessWidget {
       children: [
         for (final entry in incidentTypes.entries)
           ChoiceChip(
+            key: Key('incident-${entry.value}'),
             label: Text(entry.key),
             selected: selected == entry.value,
             onSelected: (_) => onSelected(entry.value),

@@ -525,6 +525,7 @@ class _ClaimJourneyState extends State<ClaimJourney> {
         keyboardType: TextInputType.phone,
       ),
       Screen.photos => FilledButton(
+        key: const Key('add-photo-button'),
         onPressed: _addingPhoto ? null : _addPhoto,
         child: const Text('Add photograph'),
       ),
@@ -647,6 +648,7 @@ class _QuestionFrame extends StatelessWidget {
               if (onBack != null) ...[
                 Expanded(
                   child: OutlinedButton(
+                    key: const Key('back-button'),
                     onPressed: onBack,
                     child: Text(backLabel),
                   ),
@@ -655,6 +657,7 @@ class _QuestionFrame extends StatelessWidget {
               ],
               Expanded(
                 child: FilledButton(
+                  key: const Key('next-button'),
                   onPressed: canNext ? onNext : null,
                   child: Text(nextLabel),
                 ),
