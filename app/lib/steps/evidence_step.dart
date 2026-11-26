@@ -139,6 +139,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
       saved: widget.saved,
       onBack: widget.onBack,
       action: FilledButton(
+        key: const Key('next-button'),
         onPressed: widget.onNext,
         child: ActionLabel(ClaimStep.evidence.button),
       ),

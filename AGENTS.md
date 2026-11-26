@@ -36,4 +36,4 @@ make dev                                                # serve the API at https
 make check-stack                                        # reads files only
 ```
 
-`make run` (the app on the phone, with hot reload) and `make apk` need the user's phone connected over wireless debugging. Ask the user to run `make run`, because it waits for keys. The dev server's port is 8115, from `dev-port`.
+`make run` (the app on the phone, with hot reload) and `make apk` need the user's phone connected over wireless debugging. Ask the user to run `make run`, because it waits for keys. To use the app yourself, run `make run-agent` in the background and drive it through the Dart MCP server (`.mcp.json`). For a UI flow document, a PDF of every flow and screen, follow `~/.claude/skills/mobile-stack/reference/ui-flows.md`. It goes in `reports/ui-flows/<date>/`, which git ignores. The dev server's port is 8115, from `dev-port`.

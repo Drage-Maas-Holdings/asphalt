@@ -139,6 +139,7 @@ class _ItemFormState extends State<ItemForm> {
                 children: [
                   for (final choice in field.choices.entries)
                     ChoiceChip(
+                      key: Key('choice-${choice.value}'),
                       label: Text(choice.key),
                       selected: _choice[field.label] == choice.value,
                       onSelected: (_) =>
@@ -163,6 +164,7 @@ class _ItemFormState extends State<ItemForm> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           child: FilledButton(
+            key: const Key('save-item-button'),
             onPressed: _saving ? null : _save,
             child: const Text('Save'),
           ),

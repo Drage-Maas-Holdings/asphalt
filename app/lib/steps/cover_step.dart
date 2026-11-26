@@ -86,6 +86,7 @@ class CoverStep extends StatelessWidget {
       saved: saved,
       onBack: onBack,
       action: FilledButton(
+        key: const Key('next-button'),
         onPressed: onNext,
         child: ActionLabel(ClaimStep.cover.button),
       ),
@@ -191,6 +192,7 @@ class CoverStep extends StatelessWidget {
               color: Theme.of(context).colorScheme.tertiaryContainer,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
+                key: const Key('resume-card'),
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => onOpenStep(resumeStep(claim)),
                 child: Padding(

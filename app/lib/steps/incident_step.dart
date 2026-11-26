@@ -186,6 +186,7 @@ class _IncidentStepState extends State<IncidentStep> {
       saved: widget.saved,
       onBack: widget.onBack,
       action: FilledButton(
+        key: const Key('next-button'),
         onPressed: _saveAndContinue,
         child: ActionLabel(ClaimStep.incident.button),
       ),
@@ -255,10 +256,12 @@ class _IncidentStepState extends State<IncidentStep> {
             spacing: 16,
             children: [
               TextButton(
+                key: const Key('use-my-location-button'),
                 onPressed: _locating ? null : _useMyLocation,
                 child: const Text('Use my location'),
               ),
               TextButton(
+                key: const Key('choose-on-map-button'),
                 onPressed: _locating ? null : _chooseOnMap,
                 child: const Text('Choose on map'),
               ),
@@ -274,6 +277,7 @@ class _IncidentStepState extends State<IncidentStep> {
               children: [
                 for (final entry in incidentTypes.entries)
                   ChoiceChip(
+                    key: Key('incident-${entry.value}'),
                     label: Text(entry.key),
                     selected: _incidentType == entry.value,
                     onSelected: (_) =>

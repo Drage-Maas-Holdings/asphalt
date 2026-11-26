@@ -126,6 +126,7 @@ class _ClaimsHomeState extends State<ClaimsHome> {
         ),
         actions: [
           IconButton(
+            key: const Key('new-claim-button'),
             tooltip: 'Start a claim',
             onPressed: () => _open(null),
             icon: const Icon(Icons.add),
@@ -146,6 +147,7 @@ class _ClaimsHomeState extends State<ClaimsHome> {
             const Text('No claims yet'),
             const SizedBox(height: 16),
             FilledButton(
+              key: const Key('start-claim-button'),
               onPressed: () => _open(null),
               child: const Text('Start a claim'),
             ),
@@ -165,8 +167,14 @@ class _ClaimsHomeState extends State<ClaimsHome> {
                 'This claim could not be found',
                 'Remove',
                 () => _remove(row.id),
+                Key('remove-claim-${row.id}'),
               ),
-              _ => _stateCard('Could not load', 'Retry', _load),
+              _ => _stateCard(
+                'Could not load',
+                'Retry',
+                _load,
+                Key('retry-claim-${row.id}'),
+              ),
             },
           ),
       ],
@@ -177,6 +185,7 @@ class _ClaimsHomeState extends State<ClaimsHome> {
     final theme = Theme.of(context);
     return Card(
       child: InkWell(
+        key: Key('claim-card-${claim.id}'),
         onTap: claim.status == 'draft' ? null : () => _open(claim),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -202,6 +211,7 @@ class _ClaimsHomeState extends State<ClaimsHome> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton(
+                    key: Key('continue-claim-${claim.id}'),
                     onPressed: () => _open(claim),
                     child: const Text('Continue'),
                   ),
@@ -214,14 +224,23 @@ class _ClaimsHomeState extends State<ClaimsHome> {
     );
   }
 
-  Widget _stateCard(String message, String action, VoidCallback onPressed) {
+  Widget _stateCard(
+    String message,
+    String action,
+    VoidCallback onPressed,
+    Key buttonKey,
+  ) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Expanded(child: Text(message)),
-            TextButton(onPressed: onPressed, child: Text(action)),
+            TextButton(
+              key: buttonKey,
+              onPressed: onPressed,
+              child: Text(action),
+            ),
           ],
         ),
       ),

@@ -122,6 +122,7 @@ class _ReadyScreenState extends State<ReadyScreen> {
             children: [
               Expanded(
                 child: OutlinedButton(
+                  key: const Key('view-pack-button'),
                   onPressed: _busy ? null : () => _showPdf(share: false),
                   child: const Text('View'),
                 ),
@@ -129,6 +130,7 @@ class _ReadyScreenState extends State<ReadyScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton(
+                  key: const Key('share-pack-button'),
                   onPressed: _busy ? null : () => _showPdf(share: true),
                   child: const Text('Share'),
                 ),
@@ -241,6 +243,7 @@ class _ReadyScreenState extends State<ReadyScreen> {
                       if (ready) ...[
                         const SizedBox(height: 14),
                         InkWell(
+                          key: const Key('edit-claim-button'),
                           onTap: _return,
                           child: Row(
                             children: [
@@ -308,6 +311,7 @@ class _ReadyScreenState extends State<ReadyScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: TextButton(
+                    key: Key(ready ? 'sent-button' : 'mark-complete-button'),
                     onPressed: () => _move(ready ? 'submitted' : 'closed'),
                     child: Text(ready ? 'I sent it' : 'Mark complete'),
                   ),

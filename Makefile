@@ -9,7 +9,7 @@ NAMESPACE := asphalt
 IMAGE := localhost:5000/asphalt-api:dev
 API_URL := https://runner.tail9f6fa3.ts.net:$(DEV_PORT)
 
-.PHONY: test test-backend test-app lint vuln features image deploy dev run apk check-stack
+.PHONY: test test-backend test-app lint vuln features image deploy dev run run-agent apk check-stack
 
 test: test-backend test-app
 
@@ -22,7 +22,7 @@ test-app:
 lint:
 	@unformatted=$$(cd backend && gofmt -l .); if [ -n "$$unformatted" ]; then echo "gofmt: $$unformatted"; exit 1; fi
 	cd backend && go vet ./...
-	cd app && flutter pub get && dart format --output=none --set-exit-if-changed lib test && flutter analyze
+	cd app && flutter pub get && dart format --output=none --set-exit-if-changed lib test test_driver && flutter analyze
 
 vuln:
 	cd backend && govulncheck ./...
@@ -51,6 +51,11 @@ dev:
 # Run the app on the connected phone with hot reload. The phone needs Tailscale on.
 run:
 	cd app && flutter run --dart-define=API_BASE_URL=$(API_URL)
+
+# The app on the phone with Flutter Driver's extension on, for an agent to drive through the Dart
+# MCP server. It needs no terminal, so an agent can start it in the background.
+run-agent:
+	cd app && flutter run -t test_driver/app.dart --dart-define=API_BASE_URL=$(API_URL)
 
 # A debug APK pointed at the dev API, in app/build/app/outputs/flutter-apk/.
 apk:

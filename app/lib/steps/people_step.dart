@@ -122,6 +122,7 @@ class PeopleStep extends StatelessWidget {
       saved: saved,
       onBack: onBack,
       action: FilledButton(
+        key: const Key('next-button'),
         onPressed: onNext,
         child: ActionLabel(ClaimStep.people.button),
       ),
@@ -145,6 +146,7 @@ class PeopleStep extends StatelessWidget {
               ],
           ],
           OutlinedButton.icon(
+            key: const Key('add-item-button'),
             onPressed: claim == null ? null : () => _add(context, claim),
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add vehicle or person'),

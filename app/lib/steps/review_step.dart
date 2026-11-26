@@ -76,6 +76,7 @@ class _ReviewStepState extends State<ReviewStep> {
               ),
             ),
           FilledButton(
+            key: const Key('create-pack-button'),
             onPressed: ready ? _generate : null,
             child: ActionLabel(ClaimStep.review.button),
           ),

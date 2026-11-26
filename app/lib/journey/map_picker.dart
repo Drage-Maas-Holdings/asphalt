@@ -76,6 +76,7 @@ class _MapPickerState extends State<MapPicker> {
             bottom: 16,
             child: SafeArea(
               child: FilledButton(
+                key: const Key('use-this-location-button'),
                 onPressed: () =>
                     Navigator.of(context).pop(_controller.camera.center),
                 child: const Text('Use this location'),
