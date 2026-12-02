@@ -1,33 +1,81 @@
-# Asphalt
+<p align="center">
+  <img src="docs/logo.png" alt="Asphalt logo" width="96" height="96">
+</p>
 
-Asphalt helps a driver prepare a motor accident insurance claim. A guided Flutter app captures the incident details, the people and vehicles involved, supporting evidence and a final review. It then produces a PDF claim pack that the driver submits through their insurer's existing process.
+<h1 align="center">Asphalt</h1>
 
-## Claim journey
+<p align="center">An Android app that walks a driver through preparing a motor accident insurance claim and produces a PDF claim pack.</p>
 
-1. Start a claim with the accident date, time, location and incident type.
-2. Record the vehicles, drivers and other parties involved.
-3. Upload accident and damage photographs, witness information and references to dashcam footage.
-4. Add police case details and insurer and policy information, and resolve outstanding checklist items.
-5. Review the claim, generate the PDF claim pack and mark it ready for submission.
+## What it does
 
-## MVP features
+Asphalt asks the driver one question per screen about the accident, the vehicles and people involved and the evidence. It then builds a PDF claim pack that the driver sends through their insurer's usual process. Asphalt does not submit claims to insurers, assess them or authorise payments.
 
-- Each new claim gets a random id and a short reference.
-- The home screen lists the claims this phone remembers, and any of them reopens where the driver left off.
-- Photographs go to private storage, and dashcam footage is noted by reference.
-- A checklist shows missing information before a claim is finalised.
-- Claims move through Draft, Ready, Sent and Complete.
+- Each claim gets a random id and a short reference such as `AS-7K3QXM`.
+- The home screen lists the claims this phone remembers, and a draft reopens at its first missing item.
+- The journey records the accident's date, place and type, then vehicles, drivers, passengers, other parties and witnesses.
+- The driver uploads up to 20 JPEG or PNG photographs of 8 MB or less, and notes where dashcam footage is kept.
+- A checklist names what is still missing: a vehicle, a driver, an accident photograph, the insurer or the policy number.
+- The review screen shows the claim pack's summary and shares it as a PDF with one page per photograph.
+- Claims move through Draft, Ready, Sent and Complete, and the API refuses any other change of status.
 
-## Scope
+## How it fits together
 
-Asphalt prepares a claim. It does not adjudicate claims, authorise payments or submit claims to insurers, and it has no insurer integrations or claims-staff workflow. A claim pack is a preparation aid, not proof that an insurer received or accepted the claim. The public demo uses fictional data.
-
-## Structure
-
-- `app/` is the Flutter client, which handles presentation and user interaction.
-- `backend/` is the Go REST API, a modular monolith that holds the business rules and is deployed on Kubernetes.
+- `app/` is the Flutter app for Android. It talks to the API through one client class and builds the PDF on the phone.
+- `backend/` is the Go API. It stores claims in SQLite in WAL mode and photographs on disk, and checks every status change.
+- `deploy/k8s/` holds the Kubernetes manifests for the API.
 - `resources/` holds the original project brief.
+
+## Run it
+
+Requirements:
+
+- Go 1.27.4
+- Flutter on the stable channel, with Dart 3.14.0 or later
+- An Android phone or emulator
+- An HTTPS address in front of the API, because the app only calls `https://` URLs
+
+Start the API. `DATABASE_PATH` and `EVIDENCE_DIR` are required, and `LISTEN` sets the address, which defaults to `:8080`. The server applies its migrations when it starts.
+
+```bash
+cd backend
+mkdir -p data/evidence
+DATABASE_PATH=data/asphalt.db EVIDENCE_DIR=data/evidence go run ./cmd/server
+```
+
+Run the app against it. `API_BASE_URL` sets the API's address.
+
+```bash
+cd app
+flutter pub get
+flutter run --dart-define=API_BASE_URL=https://<your dev host>:<port>
+```
+
+To build a debug APK instead:
+
+```bash
+cd app
+flutter build apk --debug --dart-define=API_BASE_URL=https://<your dev host>:<port>
+```
+
+## Tests
+
+```bash
+make test           # the Go tests with the race detector, then the Flutter tests
+make test-backend   # only the Go tests
+make test-app       # only the Flutter unit, widget and Gherkin scenario tests
+make lint           # gofmt, go vet, dart format and flutter analyze
+make vuln           # govulncheck on the Go code
+make features       # regenerate the widget tests after a .feature file changes
+```
+
+## Built with
+
+- Flutter and Dart, with `material_ui`, `pdf`, `printing`, `image_picker` and `shared_preferences`
+- Go, using the standard library's `net/http`
+- SQLite through `modernc.org/sqlite`
+- `bdd_widget_test` for Gherkin scenarios
+- Docker and Kubernetes for the API
 
 ## Licence
 
-[MIT](LICENSE)
+MIT. See [LICENSE](LICENSE).
