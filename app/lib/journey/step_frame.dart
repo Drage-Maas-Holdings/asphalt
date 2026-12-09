@@ -207,18 +207,49 @@ class StepFrame extends StatelessWidget {
             ),
           ),
         ),
-        ColoredBox(
-          color: scheme.surfaceContainerLowest,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                action,
-                if (footer != null) ...[const SizedBox(height: 8), footer!],
-              ],
+        // The bar has the page colour, and a short fade above it lets the scrolling
+        // body dissolve into it instead of ending at a hard edge.
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: -28,
+              height: 28,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: const Key('action-bar-fade'),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        scheme.surface.withValues(alpha: 0),
+                        scheme.surface,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+            ColoredBox(
+              color: scheme.surface,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    action,
+                    if (footer != null) ...[const SizedBox(height: 8), footer!],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
