@@ -287,10 +287,11 @@ class ActionLabel extends StatelessWidget {
 
 /// A small text action at the right of a section title.
 class TitleAction {
-  const TitleAction(this.label, this.onTap);
+  const TitleAction(this.label, this.onTap, {this.key});
 
   final String label;
   final VoidCallback? onTap;
+  final Key? key;
 }
 
 /// A section title, with optional small text actions at the right, stacked.
@@ -320,6 +321,7 @@ class SectionTitle extends StatelessWidget {
             children: [
               for (final action in actions)
                 InkWell(
+                  key: action.key,
                   onTap: action.onTap,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),

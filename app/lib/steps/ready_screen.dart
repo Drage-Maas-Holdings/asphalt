@@ -85,10 +85,12 @@ class _ReadyScreenState extends State<ReadyScreen> {
         title: const Text('Edit this claim?'),
         actions: [
           TextButton(
+            key: const Key('cancel-edit-button'),
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text('Cancel'),
           ),
           TextButton(
+            key: const Key('confirm-edit-button'),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Edit claim'),
           ),

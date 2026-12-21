@@ -52,10 +52,12 @@ class _EvidenceStepState extends State<EvidenceStep> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
+                key: const Key('camera-option'),
                 title: const Text('Camera'),
                 onTap: () => Navigator.of(sheet).pop(PhotoSource.camera),
               ),
               ListTile(
+                key: const Key('gallery-option'),
                 title: const Text('Gallery'),
                 onTap: () => Navigator.of(sheet).pop(PhotoSource.gallery),
               ),
@@ -151,7 +153,10 @@ class _EvidenceStepState extends State<EvidenceStep> {
             style: introStyle(context),
           ),
           const SizedBox(height: 14),
-          _UploadBlock(onTap: claim == null ? null : () => _addPhoto(claim)),
+          _UploadBlock(
+            key: const Key('add-photos-button'),
+            onTap: claim == null ? null : () => _addPhoto(claim),
+          ),
           if (claim != null && claim.photos.isNotEmpty) ...[
             const SizedBox(height: 18),
             const SectionTitle('Photographs'),
@@ -184,6 +189,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
               children: [
                 Expanded(
                   child: _SquareAction(
+                    key: const Key('add-witness-button'),
                     icon: Icons.person_add_alt_1,
                     label: 'Add witness',
                     onTap: () => _addWitness(claim),
@@ -192,6 +198,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _SquareAction(
+                    key: const Key('add-dashcam-button'),
                     icon: Icons.videocam_outlined,
                     label: 'Add dashcam reference',
                     onTap: () => _addDashcamRef(claim),
@@ -258,7 +265,7 @@ class _EvidenceStepState extends State<EvidenceStep> {
 
 /// The whole upload block is the tap target for adding photographs.
 class _UploadBlock extends StatelessWidget {
-  const _UploadBlock({required this.onTap});
+  const _UploadBlock({super.key, required this.onTap});
 
   final VoidCallback? onTap;
 
@@ -317,6 +324,7 @@ class _UploadBlock extends StatelessWidget {
 /// reference. It grows taller when a large font needs more lines.
 class _SquareAction extends StatelessWidget {
   const _SquareAction({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,

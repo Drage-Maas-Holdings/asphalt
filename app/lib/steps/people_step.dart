@@ -44,10 +44,12 @@ class PeopleStep extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              key: const Key('vehicle-option'),
               title: const Text('Vehicle'),
               onTap: () => Navigator.of(sheet).pop('vehicle'),
             ),
             ListTile(
+              key: const Key('person-option'),
               title: const Text('Person'),
               onTap: () => Navigator.of(sheet).pop('person'),
             ),

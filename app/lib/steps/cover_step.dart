@@ -110,7 +110,11 @@ class CoverStep extends StatelessWidget {
             'Police details',
             actions: [
               if (claim != null)
-                TitleAction('Edit', () => _edit(context, claim)),
+                TitleAction(
+                  'Edit',
+                  () => _edit(context, claim),
+                  key: const Key('edit-police-button'),
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -140,7 +144,11 @@ class CoverStep extends StatelessWidget {
             'Insurer & policy',
             actions: [
               if (claim != null)
-                TitleAction('Edit', () => _edit(context, claim)),
+                TitleAction(
+                  'Edit',
+                  () => _edit(context, claim),
+                  key: const Key('edit-insurer-button'),
+                ),
             ],
           ),
           const SizedBox(height: 10),
