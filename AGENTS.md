@@ -4,7 +4,7 @@ asphalt is a Mobile stack project: an Android app in Flutter and a Go API that r
 
 ## Versions
 
-- Go 1.27.4, in `backend/go.mod` and the Dockerfile's `golang:1.27.4-trixie`. The backend uses only the standard library.
+- Go 1.27.5, in `backend/go.mod` and the Dockerfile's `golang:1.27.5-trixie`. The backend uses only the standard library.
 - Flutter on runner's stable channel, Dart 3.14.0 and up in `app/pubspec.yaml`, with the exact packages in `app/pubspec.lock`.
 - For a package's API, read its source at the locked version in `~/.pub-cache/hosted/pub.dev/<package>-<version>/`, not memory. For Go, `go doc` reads the standard library that is installed.
 
@@ -36,4 +36,4 @@ make dev                                                # serve the API at https
 make check-stack                                        # reads files only
 ```
 
-`make run` (the app on the phone, with hot reload) and `make apk` need the user's phone connected over wireless debugging. Ask the user to run `make run`, because it waits for keys. The dev server's port is 8115, from `dev-port`.
+`make run` (the app on the phone, with hot reload) and `make apk` need the user's phone connected over wireless debugging. Ask the user to run `make run`, because it waits for keys. To use the app yourself, run `make run-agent` in the background and drive it through the Dart MCP server (`.mcp.json`). For a UI flow document, a PDF of every flow and screen, follow `~/.claude/skills/mobile-stack/reference/ui-flows.md`. It goes in `reports/ui-flows/<date>/`, which git ignores. The dev server's port is 8115, from `dev-port`.

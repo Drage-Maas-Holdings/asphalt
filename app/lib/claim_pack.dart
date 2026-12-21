@@ -6,6 +6,9 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'claim.dart';
 
+/// The start of the claim pack line that names the incident type.
+const incidentLinePrefix = 'What happened: ';
+
 /// One part of the claim pack, with the lines it shows.
 class ClaimPackSection {
   const ClaimPackSection({required this.title, required this.lines});
@@ -15,7 +18,7 @@ class ClaimPackSection {
 }
 
 /// The claim pack: the preparation-aid notice, a summary of the claim and its evidence list,
-/// which the review step shows and the PDF prints, followed by one page per photograph.
+/// which the PDF prints, followed by one page per photograph.
 class ClaimPack {
   const ClaimPack({required this.claim, required this.sections});
 
@@ -32,7 +35,7 @@ class ClaimPack {
             'Reference: ${claim.reference}',
             'When: ${formatClaimDate(claim.occurredAt)}',
             'Where: ${claim.location}',
-            'What happened: '
+            '$incidentLinePrefix'
                 '${_incidentTypeLabels[claim.incidentType] ?? claim.incidentType}',
             if (claim.description.isNotEmpty)
               'Description: ${claim.description}',

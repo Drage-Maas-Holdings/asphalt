@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
@@ -5,6 +6,7 @@ import 'claim.dart';
 import 'device.dart';
 import 'journey/claim_journey.dart';
 import 'remembered_claims.dart';
+import 'theme.dart';
 
 /// The app's first screen: this phone's claims by accident date, newest first. A claim opens
 /// in the journey, and the list reloads when the journey is popped. A claim the API cannot
@@ -102,9 +104,29 @@ class _ClaimsHomeState extends State<ClaimsHome> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Asphalt'),
+        backgroundColor: asphaltGreen,
+        foregroundColor: Colors.black,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/asphalt_logo.png',
+              key: const Key('app-logo'),
+              width: 28,
+              height: 28,
+              filterQuality: FilterQuality.medium,
+            ),
+            const SizedBox(width: 10),
+            const Text('Asphalt'),
+          ],
+        ),
         actions: [
           IconButton(
+            key: const Key('new-claim-button'),
             tooltip: 'Start a claim',
             onPressed: () => _open(null),
             icon: const Icon(Icons.add),
@@ -125,6 +147,7 @@ class _ClaimsHomeState extends State<ClaimsHome> {
             const Text('No claims yet'),
             const SizedBox(height: 16),
             FilledButton(
+              key: const Key('start-claim-button'),
               onPressed: () => _open(null),
               child: const Text('Start a claim'),
             ),
@@ -144,8 +167,14 @@ class _ClaimsHomeState extends State<ClaimsHome> {
                 'This claim could not be found',
                 'Remove',
                 () => _remove(row.id),
+                Key('remove-claim-${row.id}'),
               ),
-              _ => _stateCard('Could not load', 'Retry', _load),
+              _ => _stateCard(
+                'Could not load',
+                'Retry',
+                _load,
+                Key('retry-claim-${row.id}'),
+              ),
             },
           ),
       ],
@@ -156,6 +185,7 @@ class _ClaimsHomeState extends State<ClaimsHome> {
     final theme = Theme.of(context);
     return Card(
       child: InkWell(
+        key: Key('claim-card-${claim.id}'),
         onTap: claim.status == 'draft' ? null : () => _open(claim),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -181,6 +211,7 @@ class _ClaimsHomeState extends State<ClaimsHome> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton(
+                    key: Key('continue-claim-${claim.id}'),
                     onPressed: () => _open(claim),
                     child: const Text('Continue'),
                   ),
@@ -193,14 +224,23 @@ class _ClaimsHomeState extends State<ClaimsHome> {
     );
   }
 
-  Widget _stateCard(String message, String action, VoidCallback onPressed) {
+  Widget _stateCard(
+    String message,
+    String action,
+    VoidCallback onPressed,
+    Key buttonKey,
+  ) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Expanded(child: Text(message)),
-            TextButton(onPressed: onPressed, child: Text(action)),
+            TextButton(
+              key: buttonKey,
+              onPressed: onPressed,
+              child: Text(action),
+            ),
           ],
         ),
       ),

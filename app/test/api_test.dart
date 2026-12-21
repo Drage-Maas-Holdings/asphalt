@@ -46,6 +46,7 @@ void main() {
         'occurred_at': '2026-11-20T06:15:00.000Z',
         'location': 'N1 Bellville off-ramp',
         'incident_type': 'collision',
+        'description': '',
       });
       return http.Response(jsonEncode(createdClaim), 201);
     });

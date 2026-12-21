@@ -13,25 +13,41 @@ Feature: Claims home
     Then I see {'No claims yet'} text
     And I see {'Start a claim'} text
 
+  Scenario: The app bar shows the logo and the brand green
+    Given the API has no claims
+    When the app starts
+    Then I see the logo next to {'Asphalt'}
+    And the app bar is logo green with black text
+
   Scenario: Start a claim adds it to the home
     Given the API has no claims
     When the app starts
     And I tap {'Start a claim'}
-    And I answer the three accident questions
+    And I fill in step 1
+    And I tap {'Save & continue'}
     And I go back to the home
     Then I see {'AS-7K3QXM'} text
 
-  Scenario: Continue opens the first missing item
+  Scenario: The back arrow on step 1 opens the home
+    Given the API has no claims
+    When the app starts
+    And I tap {'Start a claim'}
+    And I tap the back arrow in the header
+    Then I see {'No claims yet'} text
+
+  Scenario: Continue opens the step of the first missing item
     Given the app remembers a draft claim missing {"the insurer's name"}
     When the app starts
     And I tap {'Continue'}
-    Then I see {'Who is your insurer?'} text
+    Then I see {'Cover & checklist'} text
 
-  Scenario: A Ready claim opens its review
+  Scenario: A Ready claim opens Ready to submit
     Given the app remembers a Ready claim {'AS-7K3QXM'}
     When the app starts
     And I tap {'AS-7K3QXM'}
-    Then I see {'Make claim pack'} text
+    Then I see {'Ready to submit'} text
+    When I tap the back arrow in the header
+    Then I see {'AS-7K3QXM'} text
 
   Scenario: A claim the API cannot find stays until Remove
     Given the app remembers a draft claim {'AS-7K3QXM'}

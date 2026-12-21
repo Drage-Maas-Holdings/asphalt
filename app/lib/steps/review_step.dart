@@ -1,234 +1,185 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../claim.dart';
 import '../claim_pack.dart';
-import '../device.dart';
+import '../journey/step_frame.dart';
+import '../journey/steps.dart';
 
-/// The review screen: what the API says is still missing, the claim pack's summary and
-/// evidence list, and the actions that fit the claim's status.
+/// Step 5, review claim: the claim pack's summary, the declaration tick box and the move to
+/// Ready. The button stays off until the API says nothing is missing and the box is ticked.
 class ReviewStep extends StatefulWidget {
   const ReviewStep({
     super.key,
-    required this.api,
-    required this.device,
     required this.claim,
-    required this.onClaim,
-    this.onBack,
+    required this.saved,
+    required this.api,
+    required this.save,
+    required this.onBack,
   });
 
+  final Claim? claim;
+  final bool saved;
   final ApiClient api;
-  final Device device;
-  final Claim claim;
-  final ValueChanged<Claim> onClaim;
-
-  /// The journey gives a draft claim a Back to its policy question. A finished claim has no
-  /// walk through the screens to return to, so it passes none.
-  final VoidCallback? onBack;
+  final SaveClaim save;
+  final VoidCallback onBack;
 
   @override
   State<ReviewStep> createState() => _ReviewStepState();
 }
 
 class _ReviewStepState extends State<ReviewStep> {
-  bool _busy = false;
+  /// The declaration is a guard in this screen only; the API never receives it.
+  bool _confirmed = false;
 
-  /// Moves the claim to [status] through the API, and shows its refusal when it says no.
-  Future<void> _move(String status) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      widget.onClaim(await widget.api.moveClaim(widget.claim.id, status));
-    } on ApiException catch (error) {
-      if (mounted) _show(error);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  /// Moves the claim to Ready through the journey's save. The journey then shows the Ready
+  /// to submit screen, because the claim is no longer a draft.
+  Future<void> _generate() async {
+    final claim = widget.claim;
+    if (claim == null) return;
+    await widget.save(() => widget.api.moveClaim(claim.id, 'ready'));
   }
 
-  /// Builds the pack from the claim and its photographs, then hands it to the share sheet.
-  Future<void> _sharePack() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final photos = <Uint8List>[
-        for (final photo in widget.claim.photos)
-          await widget.api.photoBytes(widget.claim.id, photo.id),
-      ];
-      final bytes = await ClaimPack.of(widget.claim).toPdf(photos);
-      if (!mounted) return;
-      await widget.device.sharePdf(
-        bytes,
-        'asphalt-${widget.claim.reference}.pdf',
-      );
-    } on ApiException catch (error) {
-      if (mounted) _show(error);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _show(ApiException error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error.status == 0 ? error.title : error.detail ?? error.toString(),
-        ),
-      ),
-    );
+  /// The line above the button: what stops it, or nothing once it can go.
+  String? get _guard {
+    final missing = widget.claim?.missing ?? const <String>[];
+    if (missing.isNotEmpty) return 'Missing: ${missing.join(', ')}';
+    if (!_confirmed) return 'Tick the declaration to continue';
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final pack = ClaimPack.of(widget.claim);
-    final summary = ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  statusLabel(widget.claim.status),
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                ..._actions(),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'What is still missing?',
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                if (widget.claim.missing.isEmpty)
-                  const Text('Nothing is missing.')
-                else
-                  for (final item in widget.claim.missing)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 6, right: 8),
-                            child: Icon(Icons.circle, size: 6),
-                          ),
-                          Expanded(child: Text(item)),
-                        ],
-                      ),
-                    ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final section in pack.sections) ...[
-                  Text(section.title, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  for (final line in section.lines)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(line),
-                    ),
-                  const SizedBox(height: 16),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-    final onBack = widget.onBack;
-    if (onBack == null) return summary;
-    return Column(
-      children: [
-        Expanded(child: summary),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onBack,
-                  child: const Text('Back'),
+    final claim = widget.claim;
+    final guard = _guard;
+    final ready = claim != null && claim.missing.isEmpty && _confirmed;
+    return StepFrame.step(
+      step: ClaimStep.review,
+      claim: claim,
+      saved: widget.saved,
+      onBack: widget.onBack,
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (guard != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                guard,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            ],
+            ),
+          FilledButton(
+            key: const Key('create-pack-button'),
+            onPressed: ready ? _generate : null,
+            child: ActionLabel(ClaimStep.review.button),
           ),
-        ),
-      ],
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Take a moment to check your details before creating your claim pack.',
+            style: introStyle(context),
+          ),
+          const SizedBox(height: 20),
+          if (claim != null)
+            Card(
+              margin: EdgeInsets.zero,
+              child: SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (index, section) in ClaimPack.of(
+                        claim,
+                      ).sections.indexed) ...[
+                        if (index > 0) const Divider(height: 27),
+                        _SectionBody(section: section),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Material(
+            color: theme.colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: CheckboxListTile(
+              key: const Key('declaration'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _confirmed,
+              onChanged: (value) => setState(() => _confirmed = value ?? false),
+              title: Text(
+                'I confirm these details are accurate to the best of my knowledge.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
 
-  /// The buttons the claim's status offers, and nothing it does not allow.
-  List<Widget> _actions() {
-    switch (widget.claim.status) {
-      case 'draft':
-        return [
-          FilledButton(
-            onPressed: _busy ? null : () => _move('ready'),
-            child: const Text('Mark ready'),
+/// One claim pack section inside the summary card: its title and the lines it shows.
+class _SectionBody extends StatelessWidget {
+  const _SectionBody({required this.section});
+
+  final ClaimPackSection section;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          section.title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
           ),
-        ];
-      case 'ready':
-        return [
-          FilledButton(
-            onPressed: _busy ? null : _sharePack,
-            child: const Text('Make claim pack'),
+        ),
+        const SizedBox(height: 8),
+        for (final line in section.lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: line.startsWith(incidentLinePrefix)
+                ? Row(
+                    children: [
+                      const Text(
+                        incidentLinePrefix,
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      Flexible(
+                        child: Chip(
+                          label: Text(
+                            line.substring(incidentLinePrefix.length),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
+                  )
+                : Text(line, style: const TextStyle(fontSize: 13)),
           ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _busy ? null : () => _move('submitted'),
-            child: const Text('I sent it'),
-          ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: _busy ? null : () => _move('draft'),
-            child: const Text('Edit again'),
-          ),
-        ];
-      case 'submitted':
-        return [
-          FilledButton(
-            onPressed: _busy ? null : _sharePack,
-            child: const Text('Make claim pack'),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _busy ? null : () => _move('closed'),
-            child: const Text('Mark complete'),
-          ),
-        ];
-      default:
-        return [
-          FilledButton(
-            onPressed: _busy ? null : _sharePack,
-            child: const Text('Make claim pack'),
-          ),
-          const SizedBox(height: 16),
-          const Text('This claim is complete.'),
-        ];
-    }
+      ],
+    );
   }
 }

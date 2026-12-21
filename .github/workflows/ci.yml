@@ -35,6 +35,9 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart format --output=none --set-exit-if-changed lib test test_driver
       - run: flutter analyze
+      # The scenarios expect South African local times.
       - run: flutter test
+        env:
+          TZ: Africa/Johannesburg

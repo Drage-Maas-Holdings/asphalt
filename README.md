@@ -8,14 +8,15 @@
 
 ## What it does
 
-Asphalt asks the driver one question per screen about the accident, the vehicles and people involved and the evidence. It then builds a PDF claim pack that the driver sends through their insurer's usual process. Asphalt does not submit claims to insurers, assess them or authorise payments.
+Asphalt takes the driver through five steps: incident details, vehicles and people, evidence, cover and checklist, and review. It then builds a PDF claim pack that the driver sends through their insurer's usual process. Asphalt does not submit claims to insurers, assess them or authorise payments.
 
 - Each claim gets a random id and a short reference such as `AS-7K3QXM`.
-- The home screen lists the claims this phone remembers, and a draft reopens at its first missing item.
-- The journey records the accident's date, place and type, then vehicles, drivers, passengers, other parties and witnesses.
+- The home screen lists the claims this phone remembers, and a draft reopens at the step that holds its first missing item.
+- The driver records the accident's date, time, place, type and a short description, then vehicles, drivers, passengers, other parties and witnesses.
+- The location can be typed, filled in from the phone's GPS or picked on an OpenStreetMap map.
 - The driver uploads up to 20 JPEG or PNG photographs of 8 MB or less, and notes where dashcam footage is kept.
 - A checklist names what is still missing: a vehicle, a driver, an accident photograph, the insurer or the policy number.
-- The review screen shows the claim pack's summary and shares it as a PDF with one page per photograph.
+- The driver confirms the details on the review step, then views or shares the claim pack, a PDF with one page per photograph.
 - Claims move through Draft, Ready, Sent and Complete, and the API refuses any other change of status.
 
 ## How it fits together
@@ -29,7 +30,7 @@ Asphalt asks the driver one question per screen about the accident, the vehicles
 
 Requirements:
 
-- Go 1.27.4
+- Go 1.27.5
 - Flutter on the stable channel, with Dart 3.14.0 or later
 - An Android phone or emulator
 - An HTTPS address in front of the API, because the app only calls `https://` URLs
@@ -68,9 +69,13 @@ make vuln           # govulncheck on the Go code
 make features       # regenerate the widget tests after a .feature file changes
 ```
 
+## Drive the app with an agent
+
+`make run-agent` starts the app on the phone with Flutter Driver's extension on. An agent then reads the widget tree and acts on widgets through the Dart MCP server in `.mcp.json`. It reads `DEV_PORT` from `.env`, as `make run` does.
+
 ## Built with
 
-- Flutter and Dart, with `material_ui`, `pdf`, `printing`, `image_picker` and `shared_preferences`
+- Flutter and Dart, with `material_ui`, `pdf`, `printing`, `image_picker`, `flutter_map`, `geolocator`, `geocoding` and `shared_preferences`
 - Go, using the standard library's `net/http`
 - SQLite through `modernc.org/sqlite`
 - `bdd_widget_test` for Gherkin scenarios

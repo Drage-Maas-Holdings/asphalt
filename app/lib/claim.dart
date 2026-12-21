@@ -131,6 +131,35 @@ class Claim {
   final List<Photo> photos;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// This claim with the accident, police and insurer fields that are given replaced.
+  Claim copyWith({
+    DateTime? occurredAt,
+    String? location,
+    String? incidentType,
+    String? description,
+    String? policeCaseNumber,
+    String? insurerName,
+    String? policyNumber,
+  }) => Claim(
+    id: id,
+    reference: reference,
+    status: status,
+    missing: missing,
+    occurredAt: occurredAt ?? this.occurredAt,
+    location: location ?? this.location,
+    incidentType: incidentType ?? this.incidentType,
+    description: description ?? this.description,
+    policeCaseNumber: policeCaseNumber ?? this.policeCaseNumber,
+    insurerName: insurerName ?? this.insurerName,
+    policyNumber: policyNumber ?? this.policyNumber,
+    vehicles: vehicles,
+    people: people,
+    dashcamRefs: dashcamRefs,
+    photos: photos,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
 }
 
 const _months = [
@@ -148,13 +177,23 @@ const _months = [
   'December',
 ];
 
-/// A date and time as the app shows it, such as "20 November 2026, 08:15".
-String formatClaimDate(DateTime dateTime) {
+/// A date as the app shows it, such as "20 November 2026".
+String formatClaimDay(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  return '${local.day} ${_months[local.month - 1]} ${local.year}';
+}
+
+/// A time as the app shows it, such as "08:15".
+String formatClaimClock(DateTime dateTime) {
   final local = dateTime.toLocal();
   final hour = local.hour.toString().padLeft(2, '0');
   final minute = local.minute.toString().padLeft(2, '0');
-  return '${local.day} ${_months[local.month - 1]} ${local.year}, $hour:$minute';
+  return '$hour:$minute';
 }
+
+/// A date and time as the app shows it, such as "20 November 2026, 08:15".
+String formatClaimDate(DateTime dateTime) =>
+    '${formatClaimDay(dateTime)}, ${formatClaimClock(dateTime)}';
 
 const _statusLabels = {
   'draft': 'Draft',
