@@ -17,7 +17,7 @@ test-backend:
 	cd backend && go test -race ./...
 
 test-app:
-	cd app && flutter pub get && flutter test
+	cd app && flutter pub get && TZ=Africa/Johannesburg flutter test
 
 lint:
 	@unformatted=$$(cd backend && gofmt -l .); if [ -n "$$unformatted" ]; then echo "gofmt: $$unformatted"; exit 1; fi

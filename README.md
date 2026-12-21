@@ -30,7 +30,7 @@ Asphalt takes the driver through five steps: incident details, vehicles and peop
 
 Requirements:
 
-- Go 1.27.4
+- Go 1.27.5
 - Flutter on the stable channel, with Dart 3.14.0 or later
 - An Android phone or emulator
 - An HTTPS address in front of the API, because the app only calls `https://` URLs
